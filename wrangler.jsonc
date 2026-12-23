@@ -2,13 +2,14 @@
   "name": "sunny-side-likes",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],   // so it reads the page the way a reader does
   "observability": { "enabled": true },
   // The page whose stories can be liked. Change this if the page moves.
   "vars": { "SITE": "https://andnowgoodnews.com/", "REPO": "greggreenwald/sunny-side-news", "HERE": "https://go.andnowgoodnews.com" },
   // Hourly update. It needs a secret named GITHUB_TOKEN: see the README.
   // The Sunday newsletter needs three more secrets, RESEND_KEY, ADDRESS and OWNER: see letter.js.
   // The address readers see in emails. The workers.dev one keeps working too.
-  "routes": [{ "pattern": "go.andnowgoodnews.com", "custom_domain": true }],
+  "routes": [{ "pattern": "go.andnowgoodnews.com", "custom_domain": true }, { "pattern": "www.andnowgoodnews.com/*", "zone_name": "andnowgoodnews.com" }],
   "workers_dev": true,
   "preview_urls": true,
   "triggers": { "crons": ["11 * * * *"] },

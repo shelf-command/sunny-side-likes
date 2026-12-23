@@ -89,6 +89,7 @@ export default {
   },
   async fetch(req, env) {
     const url = new URL(req.url), site = new URL(env.SITE).origin, from = req.headers.get("origin");
+    if (url.hostname.startsWith("www.")) return Response.redirect(site + url.pathname + url.search, 301);
     const head = { "access-control-allow-origin": site, "vary": "origin", "cache-control": "no-store" };
     let out = [404, { error: "not found" }];
     try {
