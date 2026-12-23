@@ -2,7 +2,7 @@
 //   POST /like  {"id": story, "on": true or false, "me": random id made on the device}
 //   POST /join  {"email": address}   and /confirm, /issue: the Sunday newsletter, see letter.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
-import { LETTER_SCHEMA, confirm, issuePage, join, missing, sorry, weekly } from "./letter.js";
+import { LETTER_SCHEMA, confirm, issuePage, join, line, missing, sorry, weekly } from "./letter.js";
 const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)",
@@ -84,7 +84,7 @@ export default {
       await (ready ??= setup(env.DB));
       await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
     };
-    const failed = (await Promise.allSettled([gather(env), letter()])).filter(r => r.status === "rejected");
+    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours()))])).filter(r => r.status === "rejected");
     if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
   },
   async fetch(req, env) {

@@ -5,12 +5,25 @@
 //   RESEND_KEY  a Resend API key with full access
 //   ADDRESS     the postal address US law wants at the foot of every issue
 //   OWNER       the email address that approves each issue
-// Subscribers live in Resend. Here an address is kept only until it is confirmed, two days at most.
+// Nobody is turned away on a busy day. Sign-ups past Resend's daily limit wait in line, go out by
+// themselves as room opens, and the owner gets one email about it. Moving to a paid Resend plan lifts
+// the limit without a change here: only the free plan's answers carry a daily count.
+// Subscribers live in Resend. Here an address is kept until it is confirmed or its link runs out,
+// two days after it was sent, or for two weeks at most while it waits in line.
 const NAME = "And Now, Good News", FROM = `${NAME} <hello@andnowgoodnews.com>`, LIST = "Sunday newsletter";
 const NEEDS = ["RESEND_KEY", "ADDRESS", "OWNER"];
-const A_DAY = { total: 80, network: 6, address: 2 };   // most confirmation emails in 24 hours (Resend's free plan allows 100)
+const A_DAY = { network: 20, address: 2 };      // sign-ups in 24 hours. Many phones can share one network.
+const FREE = 80, PAID = 5000;                  // confirmation emails a day. Resend's free plan stops at 100; the rest is for the owner's own.
+const DAY = 864e5, LINK = 2 * DAY, WAIT = 14 * DAY, NEAR = 900;   // NEAR: tell the owner before the free plan's 1,000 subscribers
 export const LETTER_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS pending (token TEXT PRIMARY KEY, email TEXT NOT NULL, net TEXT NOT NULL, at INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS pending_net ON pending (net, at)",
+  "CREATE INDEX IF NOT EXISTS pending_email ON pending (email, at)",
+  "CREATE INDEX IF NOT EXISTS pending_at ON pending (at)",
+  // what: 'mail' still needs its confirmation email, 'add' said yes but Resend could not take it yet
+  "CREATE TABLE IF NOT EXISTS waiting (token TEXT PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS waiting_at ON waiting (what, at)",
+  "CREATE TABLE IF NOT EXISTS notes (k TEXT PRIMARY KEY, n INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS issues (week TEXT PRIMARY KEY, token TEXT NOT NULL, status TEXT NOT NULL, stories TEXT NOT NULL, picks TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')",
 ];
 export const missing = env => NEEDS.filter(k => !env[k]?.trim());
@@ -19,14 +32,33 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const safe = s => String(s ?? "").replace(/\{\{+|\}\}+/g, " ");      // Resend fills in {{{...}}}, so stories may not contain any
 const secret = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
 
-async function resend(env, method, path, body) {
-  const r = await fetch((env.RESEND_API || "https://api.resend.com") + path, {
-    method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15e3),
-    headers: { authorization: `Bearer ${env.RESEND_KEY.trim()}`, "content-type": "application/json", "user-agent": "and-now-good-news" },
-  });
-  const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(`Resend answered ${r.status} to ${method} ${path.split("/")[1]}: ${out.name || ""}`), { status: r.status });
-  return out;
+async function resend(env, method, path, body, key) {
+  for (let go = 1; ; go++) {
+    const r = await fetch((env.RESEND_API || "https://api.resend.com") + path, {
+      method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15e3),
+      headers: { authorization: `Bearer ${env.RESEND_KEY.trim()}`, "content-type": "application/json", "user-agent": "and-now-good-news", ...(key && { "idempotency-key": key }) },
+    });
+    const out = await r.json().catch(() => ({}));
+    if (r.ok) {
+      if (method === "POST" && path.startsWith("/emails")) await note(env, "paid", r.headers.has("x-resend-daily-quota") ? 0 : 1);
+      return out;
+    }
+    if (r.status === 429 && out.name === "rate_limit_exceeded" && go < 4) { await new Promise(ok => setTimeout(ok, go * 400 + Math.random() * 400)); continue; }
+    if (out.name === "daily_quota_exceeded") await note(env, "paid", 0);
+    throw Object.assign(new Error(`Resend answered ${r.status} to ${method} ${path.split("/")[1]}: ${out.name || ""}`), { status: r.status, full: /quota/.test(out.name) });
+  }
+}
+// ---- Small numbers to remember
+const today = () => "sent " + new Date().toISOString().slice(0, 10);     // Resend's day is a UTC day
+const noted = async (env, k) => (await env.DB.prepare("SELECT n FROM notes WHERE k = ?").bind(k).first())?.n || 0;
+const note = (env, k, n) => env.DB.prepare("INSERT INTO notes VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET n = ?2 WHERE n <> ?2").bind(k, n).run();
+const add = (env, k, n) => env.DB.prepare("INSERT INTO notes VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET n = n + ?2 RETURNING n").bind(k, n).first("n");
+const room = async env => (await noted(env, "paid") ? PAID : FREE) - await noted(env, today());
+// One email to the owner about each thing, never a stream of them.
+async function tell(env, k, subject, text) {
+  if (!(await env.DB.prepare("INSERT OR IGNORE INTO notes VALUES (?, 1)").bind("told " + k).run()).meta.changes) return;
+  try { await resend(env, "POST", "/emails", { from: FROM, to: [env.OWNER.trim()], subject, text, html: shell(text.split("\n\n").map(p => `<p>${esc(p)}</p>`).join(""), "Only you get this email.") }); }
+  catch (e) { console.error(e); await env.DB.prepare("DELETE FROM notes WHERE k = ?").bind("told " + k).run(); }
 }
 let list;
 async function segment(env) {
@@ -36,45 +68,103 @@ async function segment(env) {
 }
 
 // ---- Signing up: ask, email a link, add the address only after the button behind that link is pressed.
+const asking = (env, token, email) => {
+  const link = `${env.HERE}/confirm?t=${token}`;
+  return {
+    from: FROM, to: [email], subject: "One tap to confirm: five good things, every Sunday",
+    text: `Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning.\n\nTo confirm, open this link:\n${link}\n\nIf it wasn't you, do nothing and you won't hear from us.\n\n${env.ADDRESS.trim()}`,
+    html: shell(`<p>Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning.</p>
+<p style="margin:26px 0"><a href="${link}" style="background:#1b1a17;color:#fff;padding:14px 22px;border-radius:99px;text-decoration:none;font-weight:600">Yes, sign me up</a></p>
+<p>If it wasn’t you, do nothing and you won’t hear from us.</p>`, esc(env.ADDRESS.trim())),
+  };
+};
+const refused = e => e.status === 400 || e.status === 422;      // Resend will never take this address
 export async function join(req, env, network) {
   if (missing(env).length) return [503, { error: "not open yet" }];
   const text = await req.text();
   let email; try { email = text.length < 400 && JSON.parse(text).email; } catch {}
   email = typeof email === "string" ? email.trim().toLowerCase() : "";
   if (email.length > 254 || !/^[^\s@<>(),;:"\\]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email)) return [400, { error: "bad address" }];
-  const now = Date.now(), day = now - 864e5, net = await network(req.headers.get("cf-connecting-ip") || "");
-  await env.DB.prepare("DELETE FROM pending WHERE at < ?").bind(now - 2 * 864e5).run();
-  const n = await env.DB.prepare("SELECT COUNT(*) total, SUM(net = ?1) network, SUM(email = ?2) address FROM pending WHERE at > ?3").bind(net, email, day).first();
+  const now = Date.now(), db = env.DB, net = await network(req.headers.get("cf-connecting-ip") || "");
+  const n = await db.prepare("SELECT (SELECT COUNT(*) FROM pending WHERE net = ?1 AND at > ?3) network, (SELECT COUNT(*) FROM pending WHERE email = ?2 AND at > ?3) address, (SELECT COUNT(*) FROM pending JOIN waiting USING (token) WHERE email = ?2) line").bind(net, email, now - DAY).first();
+  if (n.line) return [200, { ok: true, later: true }];
   if (n.address >= A_DAY.address) return [200, { ok: true }];          // already sent: check the inbox
-  if (n.total >= A_DAY.total || n.network >= A_DAY.network) return [429, { error: "too many today" }];
-  const token = secret(), link = new URL("/confirm?t=" + token, env.HERE || req.url).href;
-  await env.DB.prepare("INSERT INTO pending VALUES (?, ?, ?, ?)").bind(token, email, net, now).run();
-  try {
-    await resend(env, "POST", "/emails", {
-      from: FROM, to: [email], subject: "One tap to confirm: five good things, every Sunday",
-      text: `Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning.\n\nTo confirm, open this link:\n${link}\n\nIf it wasn't you, do nothing and you won't hear from us.\n\n${env.ADDRESS.trim()}`,
-      html: shell(`<p>Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning.</p>
-<p style="margin:26px 0"><a href="${link}" style="background:#1b1a17;color:#fff;padding:14px 22px;border-radius:99px;text-decoration:none;font-weight:600">Yes, sign me up</a></p>
-<p>If it wasn’t you, do nothing and you won’t hear from us.</p>`, esc(env.ADDRESS.trim())),
-    });
-  } catch (e) { await env.DB.prepare("DELETE FROM pending WHERE token = ?").bind(token).run(); throw e; }
-  return [200, { ok: true }];
+  if (n.network >= A_DAY.network) return [429, { error: "too many today" }];
+  const token = secret();
+  await db.prepare("INSERT INTO pending VALUES (?, ?, ?, ?)").bind(token, email, net, now).run();
+  let full = await room(env) <= 0;
+  if (!full) try {
+    await resend(env, "POST", "/emails", asking(env, token, email));
+    await add(env, today(), 1);
+    return [200, { ok: true }];
+  } catch (e) {
+    if (refused(e)) { await db.prepare("DELETE FROM pending WHERE token = ?").bind(token).run(); return [400, { error: "bad address" }]; }
+    console.error(e); full = e.full;
+  }
+  await wait(env, token, "mail");
+  if (full) await tell(env, "busy " + today(), "Your good news page is having a big day",
+    `More people are signing up for the Sunday newsletter than Resend's free plan can email in one day.\n\nNobody is lost. Everyone past the limit is waiting in line and gets the confirmation email by itself, about ${FREE} a day.\n\nTo send them all today, open https://resend.com/settings/billing and move the transactional (not marketing) plan up to Pro. The page notices within about two hours and does the rest. You can move back down when it is quiet again.`);
+  return [200, { ok: true, later: true }];
 }
-// Mail programs open links by themselves to check them, so fetching the link signs nobody up.
-// In a real browser the page sends its own form at once. The button is there if scripts are off.
-export async function confirm(req, env, url) {
-  const token = url.searchParams.get("t") || "", row = await env.DB.prepare("SELECT email FROM pending WHERE token = ? AND at > ?").bind(token, Date.now() - 2 * 864e5).first();
-  const home = `<p><a class="b" href="${esc(env.SITE)}">Read today’s good news</a></p>`;
-  if (!row) return page("That link has run out", `<p>Links last two days. Please sign up again on the page.</p>${home}`, 404);
-  if (!row.email) return page("You’re already signed up", `<p>Look for it on Sunday morning.</p>${home}`);
-  if (req.method === "GET") return page("Signing you up…", `<form method="post"><p>If nothing happens, tap the button.</p><button class="b">Yes, sign me up</button></form>`, 200, "document.forms[0].submit()");
-  const id = await segment(env), who = encodeURIComponent(row.email);
-  try { await resend(env, "POST", "/contacts", { email: row.email, unsubscribed: false, segments: [{ id }] }); }
+const wait = (env, token, what) => env.DB.prepare("INSERT OR REPLACE INTO waiting VALUES (?, ?, ?)").bind(token, what, Date.now()).run();
+const served = (env, tokens) => env.DB.prepare("DELETE FROM waiting WHERE token IN (SELECT value FROM json_each(?))").bind(JSON.stringify(tokens)).run();
+async function mail(env, rows) {
+  try { await resend(env, "POST", "/emails/batch", rows.map(r => asking(env, r.token, r.email)), `line-${rows.length}-${rows[0].token}`); }
+  catch (e) {
+    if (!refused(e)) throw e;
+    // One bad address spoils the whole batch: halve it until that one is alone, then drop it.
+    if (rows.length > 1) { const half = rows.length >> 1; await mail(env, rows.slice(0, half)); return mail(env, rows.slice(half)); }
+    await env.DB.prepare("DELETE FROM pending WHERE token = ?").bind(rows[0].token).run();
+    return served(env, [rows[0].token]);
+  }
+  const tokens = JSON.stringify(rows.map(r => r.token));
+  await env.DB.batch([
+    env.DB.prepare("UPDATE pending SET at = ? WHERE token IN (SELECT value FROM json_each(?))").bind(Date.now(), tokens),     // the link's two days start now
+    env.DB.prepare("DELETE FROM waiting WHERE token IN (SELECT value FROM json_each(?))").bind(tokens),
+  ]);
+  await add(env, today(), rows.length);
+}
+// Every hour: clear out old addresses, then serve the line, first come first served.
+export async function line(env, hour) {
+  if (missing(env).length) return;
+  const db = env.DB, now = Date.now(), next = (what, n) => db.prepare("SELECT token, email FROM waiting JOIN pending USING (token) WHERE what = ? ORDER BY waiting.at LIMIT ?").bind(what, n).all().then(r => r.results);
+  await db.batch([
+    db.prepare("DELETE FROM waiting WHERE at < ?").bind(now - WAIT),
+    db.prepare("DELETE FROM pending WHERE at < ? AND token NOT IN (SELECT token FROM waiting)").bind(now - LINK),
+    db.prepare("DELETE FROM notes WHERE k LIKE 'sent %' AND k < ?").bind("sent " + new Date(now - WAIT).toISOString().slice(0, 10)),
+  ]);
+  for (const r of await next("add", 5)) { await enroll(env, r.email); await done(env, r.token); }
+  for (let i = 0; i < 5; i++) {
+    // With no room left, one email every other hour finds out whether the plan has changed.
+    const n = await room(env), rows = await next("mail", n > 0 ? Math.min(n, 100) : i === 0 && hour % 2 === 0 ? 1 : 0);
+    if (!rows.length) return;
+    try { await mail(env, rows); } catch (e) { if (e.full) return console.log("Resend is full for today. The line waits."); throw e; }
+  }
+}
+async function enroll(env, email) {
+  const id = await segment(env), who = encodeURIComponent(email);
+  try { await resend(env, "POST", "/contacts", { email, unsubscribed: false, segments: [{ id }] }); }
   catch (e) { if (!(e.status >= 400 && e.status < 500) || [401, 403, 429].includes(e.status)) throw e; }
   // Someone coming back is already in Resend, so make sure of both settings.
   await resend(env, "PATCH", `/contacts/${who}`, { unsubscribed: false });
   await resend(env, "POST", `/contacts/${who}/segments/${id}`).catch(e => { if (![400, 409, 422].includes(e.status)) throw e; });
-  await env.DB.prepare("UPDATE pending SET email = '' WHERE token = ?").bind(token).run();
+}
+async function done(env, token) {
+  await env.DB.batch([env.DB.prepare("UPDATE pending SET email = '' WHERE token = ?").bind(token), env.DB.prepare("DELETE FROM waiting WHERE token = ?").bind(token)]);
+  if (await add(env, "members", 1) >= NEAR) await tell(env, "near", "Your newsletter is close to 1,000 readers",
+    "About 900 people have signed up for the Sunday newsletter.\n\nResend's free plan stops sending the Sunday issue once the list passes 1,000. New people can still sign up, but the issue will not go out until the plan is moved up.\n\nTo stay ahead of it, open https://resend.com/settings/billing and move the marketing plan up one step.");
+}
+// Mail programs open links by themselves to check them, so fetching the link signs nobody up.
+// In a real browser the page sends its own form at once. The button is there if scripts are off.
+export async function confirm(req, env, url) {
+  const token = url.searchParams.get("t") || "", row = await env.DB.prepare("SELECT email FROM pending WHERE token = ?1 AND (at > ?2 OR token IN (SELECT token FROM waiting))").bind(token, Date.now() - LINK).first();
+  const home = `<p><a class="b" href="${esc(env.SITE)}">Read today’s good news</a></p>`;
+  if (!row) return page("That link has run out", `<p>Links last two days. Please sign up again on the page.</p>${home}`, 404);
+  if (!row.email) return page("You’re already signed up", `<p>Look for it on Sunday morning.</p>${home}`);
+  if (req.method === "GET") return page("Signing you up…", `<form method="post"><p>If nothing happens, tap the button.</p><button class="b">Yes, sign me up</button></form>`, 200, "document.forms[0].submit()");
+  // They said yes. If Resend is swamped, remember that and add them within the hour.
+  try { await enroll(env, row.email); await done(env, token); }
+  catch (e) { console.error(e); await wait(env, token, "add"); }
   return page("You’re in!", `<p>Your first five good things arrive on Sunday morning.</p>${home}`);
 }
 
@@ -91,7 +181,10 @@ export async function weekly(env, ms, top) {
   const { day, hour, sunday } = ohio(ms), db = env.DB;
   const issue = await db.prepare("SELECT * FROM issues WHERE week = ?").bind(sunday).first();
   if (day === "Sat" && hour >= 9 && !issue) return draft(env, sunday, await top());
-  if (day === "Sun" && hour >= 8 && hour < 20 && issue && (["approved", "sending"].includes(issue.status) || (issue.status === "draft" && env.AUTO === "yes"))) return send(env, issue);
+  if (day === "Sun" && hour >= 8 && hour < 20 && issue && (["approved", "sending"].includes(issue.status) || (issue.status === "draft" && env.AUTO === "yes"))) return send(env, issue).catch(async e => {
+    if (e.status < 500 || hour >= 10) await tell(env, "stuck " + sunday, "This Sunday's issue has not gone out yet", `Resend would not take it. It said: ${e.message}\n\nThe usual reason is that the list has passed the free plan's 1,000 readers. If so, open https://resend.com/settings/billing and move the marketing plan up one step.\n\nThe page tries again every hour until 8 this evening, so once that is fixed it goes out by itself.`);
+    throw e;
+  });
 }
 // Eight stories: the readers' favorite, then the strongest of the week, spread over the topics. The first five are ticked.
 export function choose(items, liked, used, now) {
