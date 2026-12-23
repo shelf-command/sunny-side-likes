@@ -60,13 +60,14 @@ export async function join(req, env, network) {
   } catch (e) { await env.DB.prepare("DELETE FROM pending WHERE token = ?").bind(token).run(); throw e; }
   return [200, { ok: true }];
 }
-// Mail programs open links by themselves to check them, so opening the link only shows a button.
+// Mail programs open links by themselves to check them, so fetching the link signs nobody up.
+// In a real browser the page sends its own form at once. The button is there if scripts are off.
 export async function confirm(req, env, url) {
   const token = url.searchParams.get("t") || "", row = await env.DB.prepare("SELECT email FROM pending WHERE token = ? AND at > ?").bind(token, Date.now() - 2 * 864e5).first();
   const home = `<p><a class="b" href="${esc(env.SITE)}">Read today’s good news</a></p>`;
   if (!row) return page("That link has run out", `<p>Links last two days. Please sign up again on the page.</p>${home}`, 404);
   if (!row.email) return page("You’re already signed up", `<p>Look for it on Sunday morning.</p>${home}`);
-  if (req.method === "GET") return page("Five good things, every Sunday", `<p>Tap the button and you’re in. You can stop at any time with one tap.</p><form method="post"><button class="b">Yes, sign me up</button></form>`);
+  if (req.method === "GET") return page("Signing you up…", `<form method="post"><p>If nothing happens, tap the button.</p><button class="b">Yes, sign me up</button></form>`, 200, "document.forms[0].submit()");
   const id = await segment(env), who = encodeURIComponent(row.email);
   try { await resend(env, "POST", "/contacts", { email: row.email, unsubscribed: false, segments: [{ id }] }); }
   catch (e) { if (!(e.status >= 400 && e.status < 500) || [401, 403, 429].includes(e.status)) throw e; }
@@ -183,12 +184,13 @@ async function send(env, row) {
 // ---- Looks
 export const sorry = e => { console.error(e); return page("That did not work", "<p>Please go back and try again in a minute.</p>", 500); };
 const shell = (body, foot) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#fff;color:#1b1a17"><div style="max-width:560px;margin:0 auto;padding:28px 20px;font:18px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif">${body}<p style="margin-top:34px;padding-top:16px;border-top:1px solid #e6dfcd;font-size:14px;color:#5d584d">${foot}</p></div></body></html>`;
-function page(title, body, status = 200) {
+function page(title, body, status = 200, script = "") {
+  const nonce = script && secret();
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · ${NAME}</title><style>
 body{margin:0;background:#fff;color:#1b1a17;font:19px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}main{max-width:600px;margin:0 auto;padding:32px 20px 60px}h1,h2{font-family:Georgia,serif;line-height:1.2}
 button,.b{display:inline-block;font:600 18px/1.2 inherit;font-size:18px;min-height:48px;padding:12px 20px;margin:4px 4px 4px 0;border:1.5px solid #d9d1bc;border-radius:99px;background:#fff;color:#1b1a17;cursor:pointer;box-sizing:border-box;text-decoration:none}.b{background:#1b1a17;border-color:#1b1a17;color:#fff}
 textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;margin:8px 0;border:1.5px solid #8d8674;border-radius:12px}.s{display:flex;gap:12px;padding:12px 0;border-top:1px solid #e6dfcd}.s input{width:24px;height:24px;flex:none;margin:2px 0}small{color:#5d584d}.said{background:#f5f1e6;padding:14px 16px;border-radius:12px}iframe{width:100%;height:700px;border:1.5px solid #e6dfcd;border-radius:12px;box-sizing:border-box}
-</style><main><h1>${title}</h1>${body}</main></html>`, { status, headers: {
+</style><main><h1>${title}</h1>${body}</main>${script && `<script nonce="${nonce}">${script}</script>`}</html>`, { status, headers: {
     "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff",
-    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" } });
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + (nonce && `; script-src 'nonce-${nonce}'`) } });
 }
