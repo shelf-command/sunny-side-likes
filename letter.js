@@ -72,8 +72,8 @@ const asking = (env, token, email) => {
   const link = `${env.HERE}/confirm?t=${token}`;
   return {
     from: FROM, to: [email], subject: "One tap to confirm: five good things, every Sunday",
-    text: `Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning.\n\nTo confirm, open this link:\n${link}\n\nIf it wasn't you, do nothing and you won't hear from us.\n\n${env.ADDRESS.trim()}`,
-    html: shell(`<p>Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning.</p>
+    text: `Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning and, now and then, a note from Greg about the page.\n\nTo confirm, open this link:\n${link}\n\nIf it wasn't you, do nothing and you won't hear from us.\n\n${env.ADDRESS.trim()}`,
+    html: shell(`<p>Someone, hopefully you, asked for ${NAME} at this address: five good stories every Sunday morning and, now and then, a note from Greg about the page.</p>
 <p style="margin:26px 0"><a href="${link}" style="background:#1b1a17;color:#fff;padding:14px 22px;border-radius:99px;text-decoration:none;font-weight:600">Yes, sign me up</a></p>
 <p>If it wasn’t you, do nothing and you won’t hear from us.</p>`, esc(env.ADDRESS.trim())),
   };
