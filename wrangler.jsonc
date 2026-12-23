@@ -4,8 +4,9 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   // The page whose stories can be liked. Change this if the page moves.
-  "vars": { "SITE": "https://greggreenwald.github.io/sunny-side-news/", "REPO": "greggreenwald/sunny-side-news" },
+  "vars": { "SITE": "https://andnowgoodnews.com/", "REPO": "greggreenwald/sunny-side-news", "HERE": "https://sunny-side-likes.rapid-glitter-07f1.workers.dev" },
   // Hourly update. It needs a secret named GITHUB_TOKEN: see the README.
+  // The Sunday newsletter needs three more secrets, RESEND_KEY, ADDRESS and OWNER: see letter.js.
   "triggers": { "crons": ["11 * * * *"] },
   // Cloudflare fills in the real id when the Deploy button creates the database.
   "d1_databases": [{ "binding": "DB", "database_name": "sunny-side-likes", "database_id": "5280fd2b-b208-49d4-9654-9bbe774904a4" }]

@@ -1,12 +1,15 @@
-// Counts thumbs up for Sunny Side News, and starts its hourly update. It keeps no names or addresses.
+// Counts thumbs up for And Now, Good News, and starts its hourly update. Likes keep no names or addresses.
 //   POST /like  {"id": story, "on": true or false, "me": random id made on the device}
+//   POST /join  {"email": address}   and /confirm, /issue: the Sunday newsletter, see letter.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
+import { LETTER_SCHEMA, confirm, issuePage, join, missing, sorry, weekly } from "./letter.js";
 const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS stories_d ON stories (d)",
   "CREATE TABLE IF NOT EXISTS likes (story TEXT NOT NULL, me TEXT NOT NULL, net TEXT NOT NULL, PRIMARY KEY (story, me)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS salt (one INTEGER PRIMARY KEY CHECK (one = 1), v TEXT NOT NULL)",
+  ...LETTER_SCHEMA,
 ];
 let ready, salt, news = { at: 0, map: new Map() }, tops = new Map();
 
@@ -76,7 +79,14 @@ async function gather(env) {
   console.log("Asked GitHub to gather the news.");
 }
 export default {
-  scheduled: (event, env) => gather(env),
+  async scheduled(event, env) {
+    const letter = async () => {
+      await (ready ??= setup(env.DB));
+      await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
+    };
+    const failed = (await Promise.allSettled([gather(env), letter()])).filter(r => r.status === "rejected");
+    if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
+  },
   async fetch(req, env) {
     const url = new URL(req.url), site = new URL(env.SITE).origin, from = req.headers.get("origin");
     const head = { "access-control-allow-origin": site, "vary": "origin", "cache-control": "no-store" };
@@ -85,7 +95,10 @@ export default {
       await (ready ??= setup(env.DB));
       if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
       else if (req.method === "POST" && url.pathname === "/like") out = from === site ? await like(req, env) : [403, { error: "only from the page" }];
-      else if (req.method === "GET" && url.pathname === "/") out = [200, { ok: "The like counter is running." }];
+      else if (req.method === "POST" && url.pathname === "/join") out = from === site ? await join(req, env, network) : [403, { error: "only from the page" }];
+      else if (["GET", "POST"].includes(req.method) && url.pathname === "/confirm") return await confirm(req, env, url).catch(sorry);
+      else if (["GET", "POST"].includes(req.method) && url.pathname === "/issue") return await issuePage(req, env, url).catch(sorry);
+      else if (req.method === "GET" && url.pathname === "/") out = [200, { ok: "The like counter is running.", newsletter: missing(env).length ? `off, still needs ${missing(env).join(", ")}` : "on" }];
     } catch (e) { ready = undefined; console.error(e); out = [500, { error: "try again" }]; }
     return Response.json(out[1], { status: out[0], headers: head });
   },
