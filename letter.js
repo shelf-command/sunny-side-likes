@@ -47,7 +47,7 @@ export async function join(req, env, network) {
   const n = await env.DB.prepare("SELECT COUNT(*) total, SUM(net = ?1) network, SUM(email = ?2) address FROM pending WHERE at > ?3").bind(net, email, day).first();
   if (n.address >= A_DAY.address) return [200, { ok: true }];          // already sent: check the inbox
   if (n.total >= A_DAY.total || n.network >= A_DAY.network) return [429, { error: "too many today" }];
-  const token = secret(), link = new URL("/confirm?t=" + token, req.url).href;
+  const token = secret(), link = new URL("/confirm?t=" + token, env.HERE || req.url).href;
   await env.DB.prepare("INSERT INTO pending VALUES (?, ?, ?, ?)").bind(token, email, net, now).run();
   try {
     await resend(env, "POST", "/emails", {
