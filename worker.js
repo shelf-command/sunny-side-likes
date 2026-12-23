@@ -1,0 +1,92 @@
+// Counts thumbs up for Sunny Side News, and starts its hourly update. It keeps no names or addresses.
+//   POST /like  {"id": story, "on": true or false, "me": random id made on the device}
+//   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
+const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
+const SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS stories_d ON stories (d)",
+  "CREATE TABLE IF NOT EXISTS likes (story TEXT NOT NULL, me TEXT NOT NULL, net TEXT NOT NULL, PRIMARY KEY (story, me)) WITHOUT ROWID",
+  "CREATE TABLE IF NOT EXISTS salt (one INTEGER PRIMARY KEY CHECK (one = 1), v TEXT NOT NULL)",
+];
+let ready, salt, news = { at: 0, map: new Map() }, tops = new Map();
+
+async function setup(db) {
+  await db.batch([...SCHEMA.map(s => db.prepare(s)),
+    db.prepare("INSERT OR IGNORE INTO salt VALUES (1, ?)").bind(crypto.randomUUID())]);
+  salt = (await db.prepare("SELECT v FROM salt").first()).v;
+}
+// Titles and links come only from the published page, never from the person liking.
+async function published(env, id) {
+  if (!news.map.has(id) && Date.now() - news.at > 60e3) {
+    news.at = Date.now();
+    const r = await fetch(new URL("news.json", env.SITE));
+    if (r.ok) news.map = new Map((await r.json()).items.map(i => [i.id, i]));
+  }
+  return news.map.get(id);
+}
+async function network(ip) {
+  // An IPv6 home or phone gets a whole block of addresses, so use the block.
+  const block = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + block));
+  return [...new Uint8Array(h)].slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function like(req, env) {
+  const text = await req.text();
+  let b; try { b = text.length < 300 && JSON.parse(text); } catch {}
+  if (!b || !/^[0-9a-f]{10}$/.test(b.id) || !/^[0-9a-f-]{36}$/.test(b.me) || typeof b.on !== "boolean") return [400, { error: "bad request" }];
+  const db = env.DB, have = await db.prepare("SELECT 1 FROM stories WHERE id = ?").bind(b.id).first();
+  const steps = [];
+  if (!have) {
+    const i = b.on && await published(env, b.id);
+    if (!i) return [404, { error: "no such story" }];
+    const body = JSON.stringify({ id: i.id, t: i.t, s: i.s, u: i.u, d: i.d, src: i.src, pub: i.pub, topic: i.topic, v: i.v, also: i.also || [], who: i.who || [] });
+    steps.push(db.prepare("INSERT OR IGNORE INTO stories (id, d, body) VALUES (?, ?, ?)").bind(i.id, i.d, body));
+  }
+  const net = await network(req.headers.get("cf-connecting-ip") || "");
+  steps.push(b.on
+    ? db.prepare("INSERT OR IGNORE INTO likes SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM likes WHERE story = ?1 AND net = ?3) < ?4").bind(b.id, b.me, net, SAME_NETWORK)
+    : db.prepare("DELETE FROM likes WHERE story = ? AND me = ?").bind(b.id, b.me));
+  steps.push(db.prepare("UPDATE stories SET n = (SELECT COUNT(*) FROM likes WHERE story = ?1) WHERE id = ?1 RETURNING n").bind(b.id));
+  const done = await db.batch(steps);
+  tops.clear();
+  return [200, { n: done.at(-1).results[0].n }];
+}
+async function top(url, env) {
+  const days = +url.searchParams.get("days");
+  if (!DAYS.includes(days)) return [400, { error: "days must be 1, 3, 7 or 30" }];
+  const kept = tops.get(days);
+  if (kept && Date.now() - kept.at < 60e3) return [200, kept.data];
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const { results } = await env.DB.prepare("SELECT n, body FROM stories WHERE d >= ? AND n > 0 ORDER BY n DESC, d DESC LIMIT 100").bind(since).all();
+  const data = { items: results.map(r => ({ ...JSON.parse(r.body), n: r.n })) };
+  tops.set(days, { at: Date.now(), data });
+  return [200, data];
+}
+// Every hour, ask GitHub to gather the news, unless it already did so by itself in the last 50 minutes.
+async function gather(env) {
+  if (!env.GITHUB_TOKEN) return console.log("No GITHUB_TOKEN yet, so the hourly update is off.");
+  const r = await fetch(new URL("news.json?" + Date.now(), env.SITE)).catch(() => null);
+  const built = r?.ok ? Date.parse((await r.json()).built) : 0;
+  if (Date.now() - built < 50 * 60e3) return console.log("The news is fresh.");
+  const go = await fetch(`${env.GITHUB_API || "https://api.github.com"}/repos/${env.REPO}/actions/workflows/update.yml/dispatches`, {
+    method: "POST", body: JSON.stringify({ ref: "main" }),
+    headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "user-agent": "sunny-side-likes" },
+  });
+  if (!go.ok) throw new Error(`GitHub answered ${go.status}`);
+  console.log("Asked GitHub to gather the news.");
+}
+export default {
+  scheduled: (event, env) => gather(env),
+  async fetch(req, env) {
+    const url = new URL(req.url), site = new URL(env.SITE).origin, from = req.headers.get("origin");
+    const head = { "access-control-allow-origin": site, "vary": "origin", "cache-control": "no-store" };
+    let out = [404, { error: "not found" }];
+    try {
+      await (ready ??= setup(env.DB));
+      if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
+      else if (req.method === "POST" && url.pathname === "/like") out = from === site ? await like(req, env) : [403, { error: "only from the page" }];
+      else if (req.method === "GET" && url.pathname === "/") out = [200, { ok: "The like counter is running." }];
+    } catch (e) { ready = undefined; console.error(e); out = [500, { error: "try again" }]; }
+    return Response.json(out[1], { status: out[0], headers: head });
+  },
+};
