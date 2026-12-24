@@ -1,0 +1,189 @@
+// The owner's numbers page, https://go.andnowgoodnews.com/stats
+// Only daily totals are kept: "12 visits from Safari", never who. Each reader's own browser remembers whether it has
+// been here before (site/count.js) and says "new" or "back"; no id, address or list of people reaches this database.
+// Signing in: the page emails OWNER a six-digit code. The browser then stays signed in for 180 days.
+import { esc, FROM, missing, page, resend, secret, segment } from "./letter.js";
+export const STATS_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k, v)) WITHOUT ROWID",
+  // what: 'code' (waiting to be typed in) or 'in' (a signed-in browser). Only scrambled forms of both are stored.
+  "CREATE TABLE IF NOT EXISTS door (id TEXT PRIMARY KEY, what TEXT NOT NULL, code TEXT NOT NULL DEFAULT '', tries INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)",
+];
+const DAY = 864e5, STAY = 180 * DAY, CODE = 15 * 60e3;
+const day = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOString().slice(0, 10);
+const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
+
+// ---- Counting
+const PAGES = ["home", "about", "privacy", "send", "bbs"], ACTS = ["dial", "nib", "booth"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
+// Visits from the big hosting companies are programs far more often than people.
+const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb/i;
+// How someone arrived, from the site that sent them.
+const WAYS = [
+  ["AI assistants", /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|copilot\.com|grok\.com|deepseek\.com|meta\.ai|mistral\.ai|you\.com|poe\.com)$/],
+  ["Email", /^newsletter$|^email$|(^|\.)(mail\.google\.com|mail\.yahoo\.com|outlook\.(live|office)\.com|com\.google\.android\.gm)$/],
+  ["Google search", /(^|\.)google\.[a-z.]{2,6}$|^com\.google\.android\.googlequicksearchbox$/],
+  ["Other search", /(^|\.)(bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org|search\.brave\.com|startpage\.com|yandex\.[a-z]+|baidu\.com|kagi\.com|qwant\.com)$/],
+  ["Social media", /(^|\.)(facebook\.com|instagram\.com|threads\.(net|com)|t\.co|x\.com|twitter\.com|reddit\.com|linkedin\.com|lnkd\.in|pinterest\.com|tiktok\.com|youtube\.com|bsky\.app|nextdoor\.com)$|^(facebook|instagram|reddit|linkedin|youtube|tiktok)$/],
+];
+const way = from => from === "direct" ? "Direct" : WAYS.find(w => w[1].test(from))?.[0] || "Links on other sites";
+const BUSY = 6000;      // past this many a day, count one in ten and multiply, so a viral day cannot use up the database's free daily writes
+let recent = new Map(), minute = 0, sofar = { day: "", n: 0 };
+export async function hit(req, env, published) {
+  const text = await req.text();
+  let b; try { b = text.length < 400 && JSON.parse(text); } catch {}
+  if (!b || typeof b !== "object") return [400, { error: "bad request" }];
+  // One network cannot flood the count. This is held in memory for a minute and never stored.
+  const now = Math.floor(Date.now() / 60e3), ip = req.headers.get("cf-connecting-ip") || "";
+  if (now !== minute) { minute = now; recent = new Map(); }
+  recent.set(ip, (recent.get(ip) || 0) + 1);
+  if (recent.get(ip) > 60) return [200, {}];
+  const d = day(), rows = [], put = (k, v = "", n = 1) => rows.push([k, v, n]);
+  const robot = ROBOT.exec(req.headers.get("user-agent") || "No name")?.[0] || (!req.headers.get("user-agent") && "No name") || HOSTING.exec(req.cf?.asOrganization || "")?.[0];
+  if (robot) { if (b.p) put("bot", robot.toLowerCase()); }
+  else if (PAGES.includes(b.p)) {
+    put("page", b.p);
+    if (b.d === 1) put("people"); if (b.n === 1) put("new"); if (b.w === 1) put("week"); if (b.m === 1) put("month");
+    if (b.v === 1) {
+      put("visit");
+      const from = typeof b.r === "string" && /^[a-z0-9][a-z0-9.-]{0,59}$/.test(b.r) ? b.r : "direct";
+      put("way", way(from)); if (from !== "direct") put("from", from);
+      put("land", b.p);
+      put("on", ON.includes(b.on) ? b.on : "Computer");
+      const c = req.cf || {}, name = c.country === "US" ? c.region : c.country && !["XX", "T1"].includes(c.country) ? new Intl.DisplayNames("en", { type: "region" }).of(c.country) : "";
+      put("place", String(name || "Unknown").slice(0, 60));
+    } else if (PAGES.includes(b.f) && b.f !== b.p) put("path", `${b.f}>${b.p}`);
+  } else if (Number.isInteger(b.s) && b.s > 0 && b.s <= 1800) put("secs", "", b.s);
+  else if (ACTS.includes(b.a)) put("act", b.a);
+  else if (typeof b.t === "string" && /^[a-z]{2,12}$/.test(b.t)) put("topic", b.t);
+  else if (typeof b.o === "string" && /^[0-9a-f]{10}$/.test(b.o)) {
+    const i = await published(env, b.o);
+    if (i) { put("open"); put("story", `${i.t} (${i.pub})`.slice(0, 240)); }
+  } else return [400, { error: "bad request" }];
+  if (!rows.length) return [200, {}];
+  if (sofar.day !== d) sofar = { day: d, n: 0 };
+  const times = sofar.n > BUSY ? 10 : 1;
+  if (times > 1 && Math.random() >= .1) return [200, {}];
+  const up = env.DB.prepare("INSERT INTO stats VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, k, v) DO UPDATE SET n = n + ?4 RETURNING n");
+  const done = await env.DB.batch([["hits", "", 1], ...rows].map(([k, v, n]) => up.bind(d, k, v, n * times)));
+  sofar.n = done[0].results[0].n;
+  return [200, {}];
+}
+// Once a day (and whenever the owner looks): how many people are on the newsletter list, and all likes so far.
+export async function daily(env, force) {
+  const d = day(), db = env.DB;
+  await db.prepare("DELETE FROM door WHERE at < ?").bind(Date.now() - STAY).run();
+  if (!force && await db.prepare("SELECT 1 FROM stats WHERE day = ? AND k = 'readers'").bind(d).first()) return;
+  const set = (k, n) => db.prepare("INSERT INTO stats VALUES (?1, ?2, '', ?3) ON CONFLICT (day, k, v) DO UPDATE SET n = ?3").bind(d, k, n).run();
+  await set("likes", await db.prepare("SELECT COUNT(*) n FROM likes").first("n"));
+  if (missing(env).length) return;
+  const id = await segment(env);
+  let n = 0, after = "";
+  for (let i = 0; i < 60; i++) {
+    const r = await resend(env, "GET", `/segments/${id}/contacts?limit=100${after && "&after=" + after}`), rows = r.data || [];
+    n += rows.filter(c => !c.unsubscribed).length;
+    if (!r.has_more || !rows.length) break;
+    after = encodeURIComponent(rows.at(-1).id);
+  }
+  await set("readers", n);
+}
+
+// ---- The door
+const hash = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const cookie = req => /(?:^|;\s*)__Host-owner=([0-9a-f]{64})/.exec(req.headers.get("cookie") || "")?.[1];
+const signedIn = async (req, env) => { const c = cookie(req); return !!c && !!await env.DB.prepare("SELECT 1 FROM door WHERE id = ? AND what = 'in' AND at > ?").bind(await hash(c), Date.now() - STAY).first(); };
+const go = (to, set) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store", ...(set && { "set-cookie": set }) } });
+const cookieIs = (v, age) => `__Host-owner=${v}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+const ask = said => page("Your numbers", `${said ? `<p class="said" role="status">${said}</p>` : ""}<p>This page is only for the owner of the site.</p><form method="post"><button class="b" name="do" value="send">Email me a sign-in code</button></form>`);
+const type = (id, said) => page("Check your email", `${said ? `<p class="said" role="status">${said}</p>` : ""}<p>A six-digit code is on its way to the owner’s address. It works for 15 minutes.</p><form method="post"><input type="hidden" name="id" value="${esc(id)}"><label for="c"><b>Code</b></label><br><input id="c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required style="font:600 28px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;width:9em;max-width:100%;box-sizing:border-box;padding:12px;margin:8px 0 14px;border:1.5px solid #8d8674;border-radius:12px"><br><button class="b" name="do" value="enter">Sign in</button></form>`);
+export async function statsPage(req, env, url) {
+  const db = env.DB, inside = await signedIn(req, env), now = Date.now();
+  if (req.method === "POST") {
+    // These pages send no referrer, so a browser says "origin: null" even for our own forms. This header still tells.
+    if (!["same-origin", null].includes(req.headers.get("sec-fetch-site"))) return page("Not from here", "<p>Please open the page itself and try again.</p>", 403);
+    const f = await req.formData(), what = f.get("do");
+    if (what === "out") { if (inside) await db.prepare("DELETE FROM door WHERE id = ?").bind(await hash(cookie(req))).run(); return go("/stats", cookieIs("", 0)); }
+    if (what === "send") {
+      if (missing(env).length) return ask("Email isn’t set up yet, so a code can’t be sent.");
+      const id = secret(), code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
+      // At most eight codes a day, so nobody can fill the owner's inbox or keep guessing.
+      const made = await db.prepare("INSERT INTO door (id, what, code, at) SELECT ?1, 'code', ?2, ?3 WHERE (SELECT COUNT(*) FROM door WHERE what = 'code' AND at > ?4) < 8").bind(id, await hash(id + code), now, now - DAY).run();
+      if (!made.meta.changes) return ask("Too many codes were asked for today. Please try again tomorrow.");
+      await resend(env, "POST", "/emails", { from: FROM, to: [env.OWNER.trim()], subject: `${code} is your sign-in code`, text: `${code}\n\nType this on your numbers page. It works for 15 minutes.\n\nIf you didn't ask for it, you can ignore this email. Nobody can get in without the code.` });
+      return type(id);
+    }
+    if (what === "enter") {
+      const id = String(f.get("id") || ""), code = String(f.get("code") || "").replace(/\D/g, "");
+      const row = await db.prepare("UPDATE door SET tries = tries + 1 WHERE id = ? AND what = 'code' AND tries < 5 AND at > ? RETURNING code").bind(id, now - CODE).first();
+      if (!row) return ask("That code has run out. Please ask for a new one.");
+      if (row.code !== await hash(id + code)) return type(id, "That code didn’t match. Please check it and try again.");
+      const key = secret();
+      // The used code keeps its place in today's count of eight but can never be used again.
+      await db.batch([db.prepare("UPDATE door SET tries = 99 WHERE id = ?").bind(id), db.prepare("INSERT INTO door (id, what, at) VALUES (?, 'in', ?)").bind(await hash(key), now)]);
+      return go("/stats", cookieIs(key, STAY / 1000));
+    }
+  }
+  if (!inside) return url.pathname === "/stats" ? ask() : go("/stats");
+  if (url.pathname === "/stats.csv") {
+    const { results } = await db.prepare("SELECT * FROM stats WHERE k <> 'hits' ORDER BY day, k, n DESC").all();
+    const cell = s => `"${String(s).replace(/^[=+\-@\t]/, "'$&").replaceAll('"', '""')}"`;
+    return new Response("day,what,which,count\n" + results.map(r => [r.day, cell(r.k), cell(r.v), r.n].join(",")).join("\n"), { headers: { "content-type": "text/csv;charset=utf-8", "content-disposition": 'attachment; filename="good-news-numbers.csv"', "cache-control": "no-store" } });
+  }
+  return numbers(env, url);
+}
+
+// ---- The page
+const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth" };
+const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
+const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
+async function numbers(env, url) {
+  let late = "";
+  await daily(env, true).catch(e => { console.error(e); late = " The newsletter count may be out of date."; });
+  const q = +url.searchParams.get("days"), range = RANGES.some(r => r[0] === q) && url.searchParams.has("days") ? q : 30, t = day();
+  const rows = (await env.DB.prepare("SELECT day, k, v, n FROM stats WHERE k IN ('people','new','week','month','visit','secs','open','readers','likes','page') ORDER BY day").all()).results;
+  const first = rows[0]?.day || t, since = range ? [shift(t, 1 - range), first].sort()[1] : first;
+  const at = new Map(); for (const r of rows) at.set(r.day + r.k, (at.get(r.day + r.k) || 0) + r.n);
+  const get = (d, k) => at.get(d + k) || 0, sum = (k, a, b = t) => rows.reduce((s, r) => s + (r.k === k && r.day >= a && r.day <= b ? r.n : 0), 0);
+  const days = []; for (let d = since; d <= t; d = shift(d, 1)) days.push({ d, all: get(d, "people"), fresh: Math.min(get(d, "new"), get(d, "people")) });
+  const visits = sum("visit", since), people = sum("people", since), fresh = sum("new", since), month = t.slice(0, 7) + "-01", last = k => rows.findLast(r => r.k === k)?.n || 0;
+  const tile = (n, what, more = "") => `<div class="t"><b>${n}</b><span>${what}</span>${more && `<small>${more}</small>`}</div>`;
+  const top = async k => (await env.DB.prepare("SELECT v, SUM(n) n FROM stats WHERE k = ? AND day >= ? GROUP BY v ORDER BY n DESC, v LIMIT 10").bind(k, since).all()).results;
+  const [ways, from, story, on, place, pages, act, land, path, topic, bot] = await Promise.all(["way", "from", "story", "on", "place", "page", "act", "land", "path", "topic", "bot"].map(top));
+  for (const r of path) r.v = r.v.split(">").map(p => NAMES[p]).join(" → ");
+  for (const r of topic) r.v = TOPICS[r.v] || r.v[0].toUpperCase() + r.v.slice(1);
+  const table = (title, list, none = "Nothing yet.") => `<h2>${title}</h2>` + (list.length ? `<table class="r">${list.map(r => `<tr><td>${esc(NAMES[r.v] || r.v)}<i style="width:${Math.max(1, r.n / list[0].n * 100).toFixed(1)}%"></i></td><td>${N(r.n)}</td></tr>`).join("")}</table>` : `<p class="q">${none}</p>`);
+  const months = [...new Set(rows.map(r => r.day.slice(0, 7)))].reverse().slice(0, 36), of = (m, k) => rows.reduce((s, r) => s + (r.k === k && r.day.startsWith(m) ? r.n : 0), 0), end = (m, k) => rows.findLast(r => r.k === k && r.day.startsWith(m))?.n ?? 0;
+  const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
+h2{margin:34px 0 8px;font-size:24px}.q{color:#5d584d;font-size:16px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.g a{padding:9px 14px;min-height:24px;border:1.5px solid #d9d1bc;border-radius:99px;color:#1b1a17;text-decoration:none;font-size:16px}.g a[aria-current]{background:#1b1a17;color:#fff;border-color:#1b1a17}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}td,th{padding:8px 6px;border-bottom:1px solid #e6dfcd;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}th{font-size:14px;color:#5d584d;font-weight:600}.r i{display:block;height:4px;border-radius:0 4px 4px 0;background:#257de0;margin-top:5px}.w{overflow-x:auto}
+svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg text{font:12px -apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:#5d584d}.k{display:flex;gap:18px;font-size:15px;color:#5d584d}.k span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#257de0}.k span+span::before{background:#f47230}#say{min-height:1.5em;font-size:16px;margin:4px 0}</style>
+<p class="q">Counting began ${nice(first, { month: "long", day: "numeric", year: "numeric" })}. Days are Ohio days.${late}</p>
+<div class="tt">${tile(N(get(t, "people")), "readers today", `${N(get(shift(t, -1), "people"))} yesterday`)}${tile(N(sum("week", monday(t))), "different readers this week", `${N(sum("week", shift(monday(t), -7), shift(monday(t), -1)))} last week`)}${tile(N(sum("month", month)), `different readers in ${nice(t, { month: "long" })}`)}${tile(N(last("readers")), "newsletter readers")}</div>
+<nav class="g" aria-label="How far back">${RANGES.map(([n, s]) => `<a href="?days=${n}"${n === range ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav>
+<h2 style="margin-top:20px">Readers each day</h2>${chart(days)}
+<div class="tt">${tile(N(visits), "visits")}${tile(N(fresh), "new readers")}${tile(people ? `${Math.round((people - Math.min(fresh, people)) / people * 100)}%` : "–", "were coming back", "share of each day’s readers, averaged")}${tile(visits ? mins(sum("secs", since) / visits) : "–", "average visit")}${tile(visits ? (sum("page", since) / visits).toFixed(1) : "–", "pages in a visit")}${tile(N(sum("open", since)), "stories opened")}${tile(N(last("likes")), "likes, all time")}</div>
+${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Where they are", place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
+<h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
+<h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
+<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><form method="post"><button name="do" value="out">Sign out</button></form>`;
+  return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}`);
+}
+// Bars, one a day; long ranges are grouped by week or month (then a bar is the daily average).
+function chart(days) {
+  const by = days.length > 400 ? d => d.slice(0, 7) : days.length > 100 ? monday : null;
+  let bars = days.map(x => ({ ...x, name: nice(x.d, { weekday: "short", month: "short", day: "numeric" }), short: nice(x.d) }));
+  if (by) { const g = new Map(); for (const x of days) { const k = by(x.d), o = g.get(k) || g.set(k, { d: k, all: 0, fresh: 0, c: 0 }).get(k); o.all += x.all; o.fresh += x.fresh; o.c++; }
+    bars = [...g.values()].map(o => ({ all: o.all / o.c, fresh: o.fresh / o.c, name: (days.length > 400 ? nice(o.d + "-01", { month: "long", year: "numeric" }) : "Week of " + nice(o.d)) + ", a day", short: days.length > 400 ? nice(o.d + "-01", { month: "short", year: "2-digit" }) : nice(o.d) })); }
+  const W = 360, H = 200, L = 38, B = 26, T = 12, max = Math.max(4, ...bars.map(b => b.all)), p = 10 ** Math.floor(Math.log10(max)), tick = [.5, 1, 2, 2.5, 5].map(x => x * p).find(x => Number.isInteger(x) && max / x <= 4.5) || Math.ceil(max / 4), top = Math.ceil(max / tick) * tick;
+  const y = v => T + (H - T - B) * (1 - v / top), step = (W - L) / bars.length, w = Math.min(40, Math.max(1.5, step - (step > 6 ? 2 : 1))), every = Math.ceil(bars.length / 4);
+  const cap = (x, a, b, c) => { const h = a - b, r = Math.min(4, w / 2, h); return h <= 0 ? "" : `<path fill="${c}" d="M${x} ${a}V${b + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${a}z"/>`; };
+  let s = ""; for (let v = 0; v <= top; v += tick) s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e6dfcd"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${N(v)}</text>`;
+  bars.forEach((b, i) => {
+    const x = +(L + i * step + (step - w) / 2).toFixed(2), back = b.all - b.fresh, mid = y(back), t = `${b.name}: ${N(b.all)} reader${Math.round(b.all) === 1 ? "" : "s"}, ${N(b.fresh)} new, ${N(back)} coming back`;
+    s += `<g data-t="${esc(t)}" tabindex="0" role="img" aria-label="${esc(t)}"><rect x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent"/>${b.fresh > 0 && back > 0 ? `<rect fill="#257de0" x="${x}" y="${mid}" width="${w}" height="${y(0) - mid}"/>` : cap(x, y(0), mid, "#257de0")}${cap(x, back > 0 ? mid - 2 : y(0), y(b.all), "#f47230")}</g>`;
+    if ((bars.length - 1 - i) % every === 0) s += `<text x="${Math.min(W - 20, L + (i + .5) * step)}" y="${H - 8}" text-anchor="middle">${b.short}</text>`;
+  });
+  return `<div class="k"><span>Coming back</span><span>New</span></div><svg viewBox="0 0 ${W} ${H}">${s}</svg><p id="say" role="status">${bars.length > 1 ? "Tap a bar for its numbers." : esc(`${bars[0].name}: ${N(bars[0].all)} readers so far`)}</p>`;
+}

@@ -10,7 +10,7 @@
 // the limit without a change here: only the free plan's answers carry a daily count.
 // Subscribers live in Resend. Here an address is kept until it is confirmed or its link runs out,
 // two days after it was sent, or for two weeks at most while it waits in line.
-const NAME = "And Now, Good News", FROM = `${NAME} <hello@andnowgoodnews.com>`, LIST = "Sunday newsletter";
+const NAME = "And Now, Good News"; export const FROM = `${NAME} <hello@andnowgoodnews.com>`, LIST = "Sunday newsletter";
 const NEEDS = ["RESEND_KEY", "ADDRESS", "OWNER"];
 const A_DAY = { network: 20, address: 2 };      // sign-ups in 24 hours. Many phones can share one network.
 const FREE = 80, PAID = 5000;                  // confirmation emails a day. Resend's free plan stops at 100; the rest is for the owner's own.
@@ -28,11 +28,11 @@ export const LETTER_SCHEMA = [
 ];
 export const missing = env => NEEDS.filter(k => !env[k]?.trim());
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const safe = s => String(s ?? "").replace(/\{\{+|\}\}+/g, " ");      // Resend fills in {{{...}}}, so stories may not contain any
-const secret = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
+export const secret = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
 
-async function resend(env, method, path, body, key) {
+export async function resend(env, method, path, body, key) {
   for (let go = 1; ; go++) {
     const r = await fetch((env.RESEND_API || "https://api.resend.com") + path, {
       method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15e3),
@@ -61,7 +61,7 @@ async function tell(env, k, subject, text) {
   catch (e) { console.error(e); await env.DB.prepare("DELETE FROM notes WHERE k = ?").bind("told " + k).run(); }
 }
 let list;
-async function segment(env) {
+export async function segment(env) {
   if (list) return list;
   const have = (await resend(env, "GET", "/segments?limit=100")).data?.find(s => s.name === LIST);
   return list = (have || await resend(env, "POST", "/segments", { name: LIST })).id;
@@ -268,9 +268,9 @@ export function letter(env, row) {
     text: `${title}\nSunday, ${long(row.week)}\n\n${note ? note + "\n- Greg\n\n" : ""}${stories.map(s => `${s.fav ? "Readers' favorite: " : s.animal ? "Animal story of the week: " : ""}${s.t}\n${s.pub}: ${s.u}`).join("\n\n")}\n\nMore good news: ${env.SITE}\n\n${tipWeek(row.week) ? TIP + "\n\n" : ""}Know someone who could use some good news? Forward this to them.\nDid a friend send you this? Get your own, free, at ${env.SITE}\n\nYou signed up for this at ${env.SITE}\nUnsubscribe: ${stop}\n${NAME}, ${address}`,
     html: shell(`<h1 style="font:700 28px/1.2 Georgia,serif;margin:0">${title}</h1><p style="margin:4px 0 24px;color:#5d584d">Sunday, ${long(row.week)}</p>
 ${note ? `<div style="background:#f5f1e6;border-radius:12px;padding:16px 18px;margin-bottom:26px">${esc(note).replace(/\r?\n/g, "<br>")}<br><b>Greg</b></div>` : ""}${stories.map(s => `<div style="margin:0 0 26px">${s.fav ? `<div style="font-size:14px;color:#5d584d">👍 Readers’ favorite this week</div>` : s.animal ? `<div style="font-size:14px;color:#5d584d">🐾 Animal story of the week</div>` : ""}<a href="${esc(s.u)}" style="font:700 21px/1.3 Georgia,serif;color:#1b1a17">${esc(s.t)}</a><p style="margin:4px 0 0;font-size:14px;color:#5d584d">${esc(s.pub)}</p></div>`).join("")}
-<p style="margin:30px 0"><a href="${esc(env.SITE)}" style="color:#0b57a4;font-weight:600">More good news, any time</a></p>${tipWeek(row.week) ? `
+<p style="margin:30px 0"><a href="${esc(env.SITE)}?from=newsletter" style="color:#0b57a4;font-weight:600">More good news, any time</a></p>${tipWeek(row.week) ? `
 <p style="margin:0 0 30px">${TIP}</p>` : ""}
-<p style="margin:0 0 30px">Know someone who could use some good news? Forward this to them.<br>Did a friend send you this? <a href="${esc(env.SITE)}" style="color:#0b57a4">Get your own, free</a>.</p>`,
+<p style="margin:0 0 30px">Know someone who could use some good news? Forward this to them.<br>Did a friend send you this? <a href="${esc(env.SITE)}?from=newsletter" style="color:#0b57a4">Get your own, free</a>.</p>`,
       `You signed up for this at ${esc(new URL(env.SITE).hostname)}. <a href="${stop}" style="color:#5d584d">Unsubscribe</a><br>${NAME}, ${esc(address)}`),
   };
 }
@@ -289,7 +289,7 @@ async function send(env, row) {
 // ---- Looks
 export const sorry = e => { console.error(e); return page("That did not work", "<p>Please go back and try again in a minute.</p>", 500); };
 const shell = (body, foot) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#fff;color:#1b1a17"><div style="max-width:560px;margin:0 auto;padding:28px 20px;font:18px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif">${body}<p style="margin-top:34px;padding-top:16px;border-top:1px solid #e6dfcd;font-size:14px;color:#5d584d">${foot}</p></div></body></html>`;
-function page(title, body, status = 200, script = "") {
+export function page(title, body, status = 200, script = "") {
   const nonce = script && secret();
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · ${NAME}</title><style>
 body{margin:0;background:#fff;color:#1b1a17;font:19px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}main{max-width:600px;margin:0 auto;padding:32px 20px 60px}h1,h2{font-family:Georgia,serif;line-height:1.2}
