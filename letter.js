@@ -187,20 +187,26 @@ export async function weekly(env, ms, top) {
   });
 }
 // Headlines only: an email cannot be corrected once sent, so publishers' sentences stay out of it.
-// Eight stories: the readers' favorite, then the strongest of the week, spread over the topics. The first five are ticked.
+// Eight stories: the readers' favorite, the animal story of the week, then the strongest of the week, spread over the topics. The first five are ticked.
 export function choose(items, liked, used, now) {
   const fresh = items.filter(i => i.v === "good" && !i.m && i.topic !== "ufo" && !used.has(i.id) && /^https?:\/\//.test(i.u) && now - Date.parse(i.d) < 7.5 * 864e5);
   const fav = liked.find(i => i.n >= 3 && i.v === "good" && i.topic !== "ufo" && !used.has(i.id) && /^https?:\/\//.test(i.u));
   const out = fav ? [{ ...fav, fav: true }] : [], topics = {}, papers = {};
   if (fav) topics[fav.topic] = papers[fav.pub] = 1;
   const left = fresh.filter(i => i.id !== fav?.id);
+  const pets = items.some(i => i.id === fav?.id && i.a) ? [] : left.filter(i => i.a);
+  if (pets.length) {
+    const pet = pets.reduce((a, b) => b.r > a.r ? b : a);
+    left.splice(left.indexOf(pet), 1); out.push({ ...pet, animal: true });
+    topics[pet.topic] = (topics[pet.topic] || 0) + 1; papers[pet.pub] = (papers[pet.pub] || 0) + 1;
+  }
   while (out.length < 8 && left.length) {
     const worth = i => i.r + (i.topic === "people" ? .5 : 0) - 1.2 * (topics[i.topic] || 0) - .8 * (papers[i.pub] || 0);
     const best = left.reduce((a, b) => worth(b) > worth(a) ? b : a);
     left.splice(left.indexOf(best), 1); out.push(best);
     topics[best.topic] = (topics[best.topic] || 0) + 1; papers[best.pub] = (papers[best.pub] || 0) + 1;
   }
-  return out.map(({ id, t, u, pub, fav }) => ({ id, t: safe(t), u, pub: safe(pub), fav }));
+  return out.map(({ id, t, u, pub, fav, animal }) => ({ id, t: safe(t), u, pub: safe(pub), fav, animal }));
 }
 async function draft(env, week, liked) {
   const id = await segment(env);
@@ -246,7 +252,7 @@ export async function issuePage(req, env, url) {
   const picks = JSON.parse(row.picks);
   return page(`Sunday, ${long(row.week)}`, `${said ? `<p class="said" role="status">${said}</p>` : ""}<form method="post">
 <label for="n"><b>A line or two from you</b> (optional)</label><textarea id="n" name="note" rows="4" maxlength="1500">${esc(row.note)}</textarea>
-<p><b>Stories</b>, best with five</p>${stories.map((s, i) => `<label class="s"><input type="checkbox" name="pick" value="${i}"${picks.includes(i) ? " checked" : ""}><span>${esc(s.t)} <small>${esc(s.pub)}${s.fav ? ", readers’ favorite" : ""}</small></span></label>`).join("")}
+<p><b>Stories</b>, best with five</p>${stories.map((s, i) => `<label class="s"><input type="checkbox" name="pick" value="${i}"${picks.includes(i) ? " checked" : ""}><span>${esc(s.t)} <small>${esc(s.pub)}${s.fav ? ", readers’ favorite" : s.animal ? ", animal story of the week" : ""}</small></span></label>`).join("")}
 <p><button class="b" name="do" value="approve">Approve for Sunday</button> <button name="do" value="save">Save and preview</button> <button name="do" value="hold">Skip this week</button></p></form>
 <h2>Preview</h2><iframe title="Preview" sandbox srcdoc="${esc(letter(env, row).html)}"></iframe>`);
 }
@@ -256,9 +262,9 @@ export function letter(env, row) {
   const title = COUNT[stories.length] || "Good things";
   return {
     subject: `${title}: ${stories[0]?.t || ""}`, preview: stories.slice(1, 3).map(s => s.t).join(" • "),
-    text: `${title}\nSunday, ${long(row.week)}\n\n${note ? note + "\n- Greg\n\n" : ""}${stories.map(s => `${s.fav ? "Readers' favorite: " : ""}${s.t}\n${s.pub}: ${s.u}`).join("\n\n")}\n\nMore good news: ${env.SITE}\n\nYou signed up for this at ${env.SITE}\nUnsubscribe: ${stop}\n${NAME}, ${address}`,
+    text: `${title}\nSunday, ${long(row.week)}\n\n${note ? note + "\n- Greg\n\n" : ""}${stories.map(s => `${s.fav ? "Readers' favorite: " : s.animal ? "Animal story of the week: " : ""}${s.t}\n${s.pub}: ${s.u}`).join("\n\n")}\n\nMore good news: ${env.SITE}\n\nYou signed up for this at ${env.SITE}\nUnsubscribe: ${stop}\n${NAME}, ${address}`,
     html: shell(`<h1 style="font:700 28px/1.2 Georgia,serif;margin:0">${title}</h1><p style="margin:4px 0 24px;color:#5d584d">Sunday, ${long(row.week)}</p>
-${note ? `<div style="background:#f5f1e6;border-radius:12px;padding:16px 18px;margin-bottom:26px">${esc(note).replace(/\r?\n/g, "<br>")}<br><b>Greg</b></div>` : ""}${stories.map(s => `<div style="margin:0 0 26px">${s.fav ? `<div style="font-size:14px;color:#5d584d">👍 Readers’ favorite this week</div>` : ""}<a href="${esc(s.u)}" style="font:700 21px/1.3 Georgia,serif;color:#1b1a17">${esc(s.t)}</a><p style="margin:4px 0 0;font-size:14px;color:#5d584d">${esc(s.pub)}</p></div>`).join("")}
+${note ? `<div style="background:#f5f1e6;border-radius:12px;padding:16px 18px;margin-bottom:26px">${esc(note).replace(/\r?\n/g, "<br>")}<br><b>Greg</b></div>` : ""}${stories.map(s => `<div style="margin:0 0 26px">${s.fav ? `<div style="font-size:14px;color:#5d584d">👍 Readers’ favorite this week</div>` : s.animal ? `<div style="font-size:14px;color:#5d584d">🐾 Animal story of the week</div>` : ""}<a href="${esc(s.u)}" style="font:700 21px/1.3 Georgia,serif;color:#1b1a17">${esc(s.t)}</a><p style="margin:4px 0 0;font-size:14px;color:#5d584d">${esc(s.pub)}</p></div>`).join("")}
 <p style="margin:30px 0"><a href="${esc(env.SITE)}" style="color:#0b57a4;font-weight:600">More good news, any time</a></p>`,
       `You signed up for this at ${esc(new URL(env.SITE).hostname)}. <a href="${stop}" style="color:#5d584d">Unsubscribe</a><br>${NAME}, ${esc(address)}`),
   };
