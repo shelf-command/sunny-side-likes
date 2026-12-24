@@ -42,7 +42,7 @@ async function like(req, env) {
   if (!have) {
     const i = b.on && await published(env, b.id);
     if (!i) return [404, { error: "no such story" }];
-    const body = JSON.stringify({ id: i.id, t: i.t, s: i.s, u: i.u, d: i.d, src: i.src, pub: i.pub, topic: i.topic, v: i.v, also: i.also || [], who: i.who || [] });
+    const body = JSON.stringify({ id: i.id, t: i.t, s: i.s, u: i.u, d: i.d, src: i.src, pub: i.pub, topic: i.topic, v: i.v, also: i.also || [], who: i.who || [], w: i.w });
     steps.push(db.prepare("INSERT OR IGNORE INTO stories (id, d, body) VALUES (?, ?, ?)").bind(i.id, i.d, body));
   }
   const net = await network(req.headers.get("cf-connecting-ip") || "");

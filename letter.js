@@ -189,8 +189,8 @@ export async function weekly(env, ms, top) {
 // Headlines only: an email cannot be corrected once sent, so publishers' sentences stay out of it.
 // Eight stories: the readers' favorite, the animal story of the week, then the strongest of the week, spread over the topics. The first five are ticked.
 export function choose(items, liked, used, now) {
-  const fresh = items.filter(i => i.v === "good" && !i.m && i.topic !== "ufo" && !used.has(i.id) && /^https?:\/\//.test(i.u) && now - Date.parse(i.d) < 7.5 * 864e5);
-  const fav = liked.find(i => i.n >= 3 && i.v === "good" && i.topic !== "ufo" && !used.has(i.id) && /^https?:\/\//.test(i.u));
+  const fresh = items.filter(i => i.v === "good" && !i.m && !i.w && i.topic !== "ufo" && !used.has(i.id) && /^https?:\/\//.test(i.u) && now - Date.parse(i.d) < 7.5 * 864e5);
+  const fav = liked.find(i => i.n >= 3 && i.v === "good" && !i.w && i.topic !== "ufo" && !used.has(i.id) && /^https?:\/\//.test(i.u));
   const out = fav ? [{ ...fav, fav: true }] : [], topics = {}, papers = {};
   if (fav) topics[fav.topic] = papers[fav.pub] = 1;
   const left = fresh.filter(i => i.id !== fav?.id);
