@@ -7,7 +7,7 @@
 import { LETTER_SCHEMA, confirm, issuePage, join, line, missing, sorry, weekly } from "./letter.js";
 import { SHIP_SCHEMA, ship, tidy } from "./ship.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
-import { STATS_SCHEMA, daily, day, hit, statsPage } from "./stats.js";
+import { STATS_SCHEMA, daily, day, hit, statsPage, popular } from "./stats.js";
 const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)",
@@ -100,6 +100,7 @@ export default {
     try {
       await (ready ??= setup(env.DB));
       if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
+      else if (req.method === "GET" && url.pathname === "/popular") out = await popular(env);
       else if (req.method === "GET" && url.pathname === "/pins") out = await pins(env, day());
       else if (req.method === "POST" && url.pathname === "/like") out = from === site ? await like(req, env) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/hit") out = from === site ? await hit(req, env, published) : [403, { error: "only from the page" }];

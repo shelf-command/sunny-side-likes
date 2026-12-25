@@ -60,7 +60,7 @@ export async function hit(req, env, published) {
   else if (typeof b.t === "string" && /^[a-z]{2,12}$/.test(b.t)) put("topic", b.t);
   else if (typeof b.o === "string" && /^[0-9a-f]{10}$/.test(b.o)) {
     const i = await published(env, b.o);
-    if (i) { put("open"); put("story", `${i.t} (${i.pub})`.slice(0, 240)); }
+    if (i) { put("open"); for (const t of new Set([i.topic, i.a && "animals"])) if (t) put("read", t); put("story", `${i.t} (${i.pub})`.slice(0, 240)); }
   } else return [400, { error: "bad request" }];
   if (!rows.length) return [200, {}];
   if (sofar.day !== d) sofar = { day: d, n: 0 };
@@ -72,6 +72,12 @@ export async function hit(req, env, published) {
   // A call to the BBS or a visit to the ship puts a pin on the callers' map.
   if (rows.some(r => r[0] === "act" && ["dial", "ship"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
   return [200, {}];
+}
+// Which topics people tap and read most, best first, for the buttons on the front page. Only the order leaves here, never
+// the numbers. It counts the two weeks ending yesterday, so the buttons change at most once a day.
+export async function popular(env, d = day()) {
+  const { results } = await env.DB.prepare("SELECT v, SUM(CASE k WHEN 'topic' THEN n * 2 ELSE n END) AS n FROM stats WHERE k IN ('topic', 'read') AND v <> 'other' AND day >= ? AND day < ? GROUP BY v ORDER BY n DESC, v").bind(shift(d, -14), d).all();
+  return [200, { topics: results.reduce((a, r) => a + r.n, 0) < 40 ? [] : results.map(r => r.v) }];
 }
 // Once a day (and whenever the owner looks): how many people are on the newsletter list, and all likes so far.
 export async function daily(env, force) {
@@ -157,9 +163,9 @@ async function numbers(env, url) {
   const visits = sum("visit", since), people = sum("people", since), fresh = sum("new", since), month = t.slice(0, 7) + "-01", last = k => rows.findLast(r => r.k === k)?.n || 0;
   const tile = (n, what, more = "") => `<div class="t"><b>${n}</b><span>${what}</span>${more && `<small>${more}</small>`}</div>`;
   const top = async k => (await env.DB.prepare("SELECT v, SUM(n) n FROM stats WHERE k = ? AND day >= ? GROUP BY v ORDER BY n DESC, v LIMIT 10").bind(k, since).all()).results;
-  const [ways, from, story, on, place, pages, act, land, path, topic, bot] = await Promise.all(["way", "from", "story", "on", "place", "page", "act", "land", "path", "topic", "bot"].map(top));
+  const [ways, from, story, on, place, pages, act, land, path, topic, read, bot] = await Promise.all(["way", "from", "story", "on", "place", "page", "act", "land", "path", "topic", "read", "bot"].map(top));
   for (const r of path) r.v = r.v.split(">").map(p => NAMES[p]).join(" → ");
-  for (const r of topic) r.v = TOPICS[r.v] || r.v[0].toUpperCase() + r.v.slice(1);
+  for (const r of [...topic, ...read]) r.v = TOPICS[r.v] || r.v[0].toUpperCase() + r.v.slice(1);
   const table = (title, list, none = "Nothing yet.") => `<h2>${title}</h2>` + (list.length ? `<table class="r">${list.map(r => `<tr><td>${esc(NAMES[r.v] || r.v)}<i style="width:${Math.max(1, r.n / list[0].n * 100).toFixed(1)}%"></i></td><td>${N(r.n)}</td></tr>`).join("")}</table>` : `<p class="q">${none}</p>`);
   const months = [...new Set(rows.map(r => r.day.slice(0, 7)))].reverse().slice(0, 36), of = (m, k) => rows.reduce((s, r) => s + (r.k === k && r.day.startsWith(m) ? r.n : 0), 0), end = (m, k) => rows.findLast(r => r.k === k && r.day.startsWith(m))?.n ?? 0;
   const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
@@ -171,7 +177,7 @@ svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg 
 <nav class="g" aria-label="How far back">${RANGES.map(([n, s]) => `<a href="?days=${n}"${n === range ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav>
 <h2 style="margin-top:20px">Readers each day</h2>${chart(days)}
 <div class="tt">${tile(N(visits), "visits")}${tile(N(fresh), "new readers")}${tile(people ? `${Math.round((people - Math.min(fresh, people)) / people * 100)}%` : "–", "were coming back", "share of each day’s readers, averaged")}${tile(visits ? mins(sum("secs", since) / visits) : "–", "average visit")}${tile(visits ? (sum("page", since) / visits).toFixed(1) : "–", "pages in a visit")}${tile(N(sum("open", since)), "stories opened")}${tile(N(last("likes")), "likes, all time")}</div>
-${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Where they are", place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
+${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Where they are", place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Stories opened, by topic", read)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
 <h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
 <h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
 <p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
