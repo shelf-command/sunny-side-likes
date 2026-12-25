@@ -1,5 +1,4 @@
-import fs from 'fs';const src=fs.readFileSync(new URL('./engine.js',import.meta.url),'utf8');
-const G=new Function(src+';return{MAP,NOOKS,newShip,addPlayer,night,seeded,path,THING,RULE,go,take,leave,attack,squeal,enter,wake,readSqueals,ARMS}')();const{MAP,NOOKS}=G;
+import * as G from './engine.js';const{MAP,NOOKS}=G;
 const ok=(c,t)=>{if(!c){console.log('FAIL',t);process.exitCode=1}};
 ok(MAP.length==106,'105 rooms, got '+(MAP.length-1));ok(new Set(MAP.slice(1).map(m=>m.name)).size==105,'names unique');ok(MAP.slice(1).every(m=>m.name&&m.say),'all named');
 for(const m of MAP.slice(1)){ok(G.path(1,m.id),'reach');for(const k in m.out)ok(Object.values(MAP[m.out[k]].out).includes(m.id),'two-way '+m.name);ok(m.name.length<=24,'long '+m.name)}

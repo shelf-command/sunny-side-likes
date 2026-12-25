@@ -1,4 +1,4 @@
 #!/bin/sh
-# Puts the rules and the screens together into one file to try on a phone: ./build.sh out.html
+# Puts the rules and the screens together into the page the site serves: ./build.sh ../../sunny-side-news/site/ship.html
 cd "$(dirname "$0")" && python3 -c "
-import sys;print(open('screen.html').read().replace('/*ENGINE*/',open('engine.js').read()),end='')" > "$1"
+import re;e=open('engine.js').read();e=re.sub(r'(?m)^export\{.*$','',e);print(open('screen.html').read().replace('/*ENGINE*/',e),end='')" > "$1"

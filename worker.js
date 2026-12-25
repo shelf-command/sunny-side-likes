@@ -2,8 +2,10 @@
 //   POST /like  {"id": story, "on": true or false, "me": random id made on the device}
 //   POST /join  {"email": address}   and /confirm, /issue: the Sunday newsletter, see letter.js
 //   POST /hit   and /stats: anonymous daily totals and the owner's private page, see stats.js
+//   POST /ship  a move in Space Ship of Death, see ship.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
 import { LETTER_SCHEMA, confirm, issuePage, join, line, missing, sorry, weekly } from "./letter.js";
+import { SHIP_SCHEMA, ship, tidy } from "./ship.js";
 import { STATS_SCHEMA, daily, hit, statsPage } from "./stats.js";
 const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
 const SCHEMA = [
@@ -11,7 +13,7 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS stories_d ON stories (d)",
   "CREATE TABLE IF NOT EXISTS likes (story TEXT NOT NULL, me TEXT NOT NULL, net TEXT NOT NULL, PRIMARY KEY (story, me)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS salt (one INTEGER PRIMARY KEY CHECK (one = 1), v TEXT NOT NULL)",
-  ...LETTER_SCHEMA, ...STATS_SCHEMA,
+  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA,
 ];
 let ready, salt, news = { at: 0, map: new Map() }, tops = new Map();
 
@@ -86,7 +88,7 @@ export default {
       await (ready ??= setup(env.DB));
       await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
     };
-    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => daily(env))])).filter(r => r.status === "rejected");
+    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), tidy(env)]))])).filter(r => r.status === "rejected");
     if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
   },
   async fetch(req, env) {
@@ -99,6 +101,7 @@ export default {
       if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
       else if (req.method === "POST" && url.pathname === "/like") out = from === site ? await like(req, env) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/hit") out = from === site ? await hit(req, env, published) : [403, { error: "only from the page" }];
+      else if (req.method === "POST" && url.pathname === "/ship") out = from === site ? await ship(req, env, network) : [403, { error: "only from the page" }];
       else if (["GET", "POST"].includes(req.method) && ["/stats", "/stats.csv"].includes(url.pathname)) return await statsPage(req, env, url).catch(sorry);
       else if (req.method === "POST" && url.pathname === "/join") out = from === site ? await join(req, env, network) : [403, { error: "only from the page" }];
       else if (["GET", "POST"].includes(req.method) && url.pathname === "/confirm") return await confirm(req, env, url).catch(sorry);

@@ -2,6 +2,7 @@
 // Only daily totals are kept: "12 visits from Safari", never who. Each reader's own browser remembers whether it has
 // been here before (site/count.js) and says "new" or "back"; no id, address or list of people reaches this database.
 // Signing in: the page emails OWNER a six-digit code. The browser then stays signed in for 180 days.
+import { OWNERS_HANDLE, claim } from "./ship.js";
 import { esc, FROM, missing, page, resend, secret, segment } from "./letter.js";
 export const STATS_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k, v)) WITHOUT ROWID",
@@ -14,7 +15,7 @@ const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOStrin
 const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs"], ACTS = ["dial", "nib", "booth"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const PAGES = ["home", "about", "privacy", "send", "bbs", "ship"], ACTS = ["dial", "nib", "booth", "ship"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb/i;
@@ -103,6 +104,9 @@ export async function statsPage(req, env, url) {
     if (!["same-origin", null].includes(req.headers.get("sec-fetch-site"))) return page("Not from here", "<p>Please open the page itself and try again.</p>", 403);
     const f = await req.formData(), what = f.get("do");
     if (what === "out") { if (inside) await db.prepare("DELETE FROM door WHERE id = ?").bind(await hash(cookie(req))).run(); return go("/stats", cookieIs("", 0)); }
+    if (what === "handle" && inside) return await claim(env, f.get("ship"))
+      ? page("That’s you", `<p>You are now <b>${OWNERS_HANDLE}</b> aboard the ship. Your next move will show it.</p><p><a class="b" href="/stats">Back to your numbers</a></p>`)
+      : page("No match", `<p>Nobody aboard has that call-back code. In the game, tap MY CALL-BACK CODE and copy it here.</p><p><a class="b" href="/stats">Back</a></p>`, 400);
     if (what === "send") {
       if (missing(env).length) return ask("Email isn’t set up yet, so a code can’t be sent.");
       const id = secret(), code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
@@ -135,7 +139,7 @@ export async function statsPage(req, env, url) {
 // ---- The page
 const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth" };
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 async function numbers(env, url) {
@@ -167,7 +171,7 @@ svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg 
 ${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Where they are", place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
 <h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
 <h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
-<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><form method="post"><button name="do" value="out">Sign out</button></form>`;
+<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
   return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}`);
 }
 // Bars, one a day; long ranges are grouped by week or month (then a bar is the daily average).

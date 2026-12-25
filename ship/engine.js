@@ -28,9 +28,9 @@ const ARMS=[{name:'machine gun',a:'gun',b:'clip',stop:'vest',go:'RAT-A-TAT-TAT!'
 const THING={gun:'machine gun',clip:'ammo clip',laser:'laser pistol',battery:'laser battery',atomizer:'atomizer',uranium:'lump of uranium',venom:'vial of cobra venom',needle:'syringe',grenade:'empty gas grenade',gas:'can of deadly gas',vest:'bulletproof vest',mirror:'mirror',suit:'radiation suit',antidote:'poison antidote',mask:'gas mask',trap:'stun trap'};
 const SHIELD=['vest','mirror','suit','antidote','mask'],RULE={moves:60,credits:5,carry:4,shields:2,cap:20,win:15,squeal:20};
 const pick=(a,r)=>a[r()*a.length|0],an=s=>(/^[aeiou]/.test(s)?'an ':'a ')+s;
-function newShip(r,old){const S={v:1,day:old?old.day:1,round:old?old.round+1:1,P:{},R:{},squeals:[],news:[],hall:old?old.hall:[]};
+function newShip(r,old){const S={v:1,at:old?old.at:0,day:old?old.day:1,round:old?old.round+1:1,P:{},R:{},squeals:[],news:[],hall:old?old.hall:[]};
   const put=t=>{const k=1+(r()*105|0);(S.R[k]=S.R[k]||[]).push(t)};for(let i=0;i<6;i++){for(const a of ARMS){put(a.a);put(a.b)}SHIELD.forEach(put)}put('trap');put('trap');
-  if(old)for(const p of Object.values(old.P))addPlayer(S,p.id,p.name,p.house,r,p.seen);return S}
+  if(old)for(const p of Object.values(old.P)){const q=addPlayer(S,p.id,p.name,p.house,r,p.seen);q.last=p.last;q.day=p.day}return S}
 function addPlayer(S,id,name,house,r,seen){if(Object.keys(S.P).length>=RULE.cap)return null;
   return S.P[id]={id,name,house:!!house,room:1+(r()*105|0),alive:true,moves:RULE.moves,credits:RULE.credits,target:null,bag:[],kills:0,tries:0,killed:0,last:S.day,day:S.day,seen:seen||{},night:{steps:0,notes:[]}}}
 const news=(S,t)=>{S.news.unshift({day:S.day,t});S.news.length=Math.min(S.news.length,40)},area=k=>`on the ${DECKS[MAP[k].deck].toLowerCase()}`;
@@ -52,7 +52,7 @@ const isTrue=(S,s)=>S.P[s.who]?.room==s.room&&S.P[s.who].alive;
 function readSqueals(S,p){if(p.credits<1)return no('No computer credits left today.');p.credits--;const L=S.squeals.slice(0,15);return{list:L.map(s=>({name:S.P[s.who]?.name||'?',room:s.room,day:s.day})),right:L.filter(s=>isTrue(S,s)).length}}
 function squeal(S,p,who,room){const q=S.P[who];if(!q||!MAP[room])return no('The computer needs a name and a room number from 1 to 105.');if(p.credits<2)return no('A squeal costs 2 credits. You have '+p.credits+'.');if(p.moves<20)return no('You need at least 20 moves left to squeal.');p.credits-=2;const right=q.alive&&q.room==room,known=S.squeals.slice(0,15).some(s=>s.who==who&&s.room==room);
   if(!known)S.squeals.unshift({who,room,day:S.day});S.squeals.length=Math.min(S.squeals.length,40);if(right&&who!=p.id&&!known)q.night.notes.push('Somebody squealed on where you were hiding.');if(!right){p.moves-=20;return yes('Wrong! That squeal was false. You lose 20 moves.')}if(who==p.id)return yes('Squealing on yourself? The computer is impressed, but you gain nothing.');if(known)return yes('The computer already knew that one. No gain, no loss.');p.moves+=20;return yes('Correct! The computer thanks you with 20 more moves.')}
-function crown(S,id,r){const p=S.P[id];S.hall.unshift({name:p.name,day:S.day,kills:p.kills,aim:Math.round(100*p.kills/Math.max(1,p.tries))});S.hall.length=Math.min(S.hall.length,25);const N=newShip(r,S);N.news=[{day:S.day,t:`${p.name} reached ${RULE.win} and is now an official assassin! The ship starts over.`}];return N}
+function crown(S,id,r){const p=S.P[id];S.hall.unshift({name:p.name,day:S.day,kills:p.kills,aim:Math.round(100*p.kills/Math.max(1,p.tries))});S.hall.length=Math.min(S.hall.length,25);const N=newShip(r,S);for(const q of Object.values(N.P))if(q.id!=id)q.night.notes.push(`${p.name} reached ${RULE.win} first. The ship has started over, and you woke up somewhere new.`);N.news=[{day:S.day,t:`${p.name} reached ${RULE.win} and is now an official assassin! The ship starts over.`}];return N}
 function path(a,b){const from={[a]:0},Q=[a];while(Q.length){const c=Q.shift();if(c==b)break;for(const k in MAP[c].out){const n=MAP[c].out[k];if(from[n]===undefined){from[n]=[c,k];Q.push(n)}}}const P=[];for(let c=b;c!=a;c=from[c][0])P.unshift(from[c][1]);return P}
 const fair=(S,p)=>{const T=targets(S,p),few=T.filter(q=>Object.values(S.P).filter(x=>x.house&&x.target==q.id).length<2);return few.length?few:T};
 const NOOKS=MAP.filter(m=>m&&Object.keys(m.out).length==1).map(m=>m.id);
@@ -69,3 +69,35 @@ function crewDay(S,p,r){wake(S,p,r);if(!p.alive)return null;if(!p.target||!S.P[p
     if(go(S,p,plan.shift()).bad)break}
   delete p.nook;return null}
 function night(S,r){S.day++;const L=Object.values(S.P).filter(p=>p.house).sort(()=>r()-.5);for(const p of L){const w=crewDay(S,p,r);if(w)return crown(S,w,r)}return S}
+
+// ---- For real callers. Handles are two picked words, so nobody can type anything unkind.
+const FIRST='AMBER,ARCTIC,AUTUMN,BRASS,BRAVE,BRISK,CLEVER,COBALT,COPPER,COSMIC,COZY,CRISP,DUSTY,EAGER,EARLY,FANCY,FROSTY,GENTLE,GOLDEN,GRAND,HAPPY,HASTY,HONEST,ICY,JOLLY,JUMPY,KEEN,LATE,LEMON,LUCKY,LUNAR,MAPLE,MELLOW,MIGHTY,MINTY,MISTY,NEON,NIGHT,NIMBLE,NOBLE,NORTH,PLAID,POLAR,PROUD,QUICK,QUIET,RADIO,RAPID,ROYAL,RUSTIC,SHY,SILENT,SILVER,SLEEPY,SLY,SNEAKY,SNOWY,SOLAR,STORMY,SUNNY,SWIFT,TINY,TURBO,VELVET,WINTER,WITTY'.split(','),
+SECOND='ACORN,ARROW,BADGE,BEAR,BISON,BOOTS,BYTE,CLOUD,COMET,CRANE,CROW,DAISY,DRUM,EAGLE,ELK,EMBER,FERN,FINCH,FOX,GOOSE,HARE,HAWK,HERON,HOUND,KITE,LARK,LYNX,MOLE,MOON,MOOSE,MOUSE,MULE,NEWT,OAK,ORCA,OTTER,OWL,PANDA,PILOT,PINE,PLUTO,PUMA,QUAIL,RAVEN,RIVER,ROBIN,ROBOT,SEAL,SHARK,SLOTH,SNAIL,SPARK,STAR,STORK,SWAN,TIGER,TOAD,TROUT,VIPER,WAGON,WHALE,WOLF,WREN,YETI'.split(','),
+goodName=n=>{const[a,b,c]=String(n).split(' ');return !c&&FIRST.includes(a)&&SECOND.includes(b)};
+const CREW=['RUSTY','BOLTS','SPROCKET','DIZZY','TINKER','PATCH','WIDGET','FIDGET'],AWAY=30;
+function openShip(r){let S=newShip(r);CREW.forEach((c,k)=>addPlayer(S,'c'+k,c,1,r));for(let k=0;k<3;k++)S=night(S,r);return S}
+function ashore(S,id){const p=S.P[id];if(!p)return;p.bag.forEach(t=>drop(S,p.room,t));delete S.P[id];S.squeals=S.squeals.filter(s=>s.who!=id);for(const q of Object.values(S.P))if(q.target==id)q.target=null}
+// A caller takes a crew member's bunk when the ship is full.
+function board(S,id,name,r){const crew=Object.values(S.P).filter(p=>p.house);if(Object.keys(S.P).length>=RULE.cap){if(!crew.length)return null;ashore(S,crew.pop().id)}const p=addPlayer(S,id,name,0,r);news(S,`${name} came aboard.`);return p}
+// Each new calendar day the crew takes its turns, even if nobody called for a while.
+function catchUp(S,today,r){if(!S.at)S.at=today;const gap=today-S.at;if(gap<1)return S;for(let i=0;i<Math.min(gap,3);i++)S=night(S,r);S.day+=Math.max(0,gap-3);S.at=today;for(const p of Object.values(S.P))if(!p.house&&S.day-p.last>AWAY)ashore(S,p.id);return S}
+// One request from one caller. Everything is checked here, never on the phone.
+function serve(S,id,cmd,a,r){let p=S.P[id],msg=null,rep=false,heard;
+  if(p.day<S.day){rep=true;p.in=false;p.night.woke=wake(S,p,r);return{S,rep}}
+  if((p.n=p.nd==S.day?p.n+1:1)>1500)return{S,msg:no('That is a lot of buttons for one day. Come back tomorrow.')};p.nd=S.day;
+  const has=o=>typeof o=='string'&&Object.hasOwn(S.P,o),inside=f=>p.in?f():no('Enter the ship first.');
+  if(cmd=='hello')p.in=false;
+  else if(cmd=='seen')p.night={steps:0,notes:[]};
+  else if(cmd=='target'){const t=S.P[p.target];if(has(a)&&a!=id&&S.P[a].alive&&!t?.alive){p.target=a;msg=yes(`${S.P[a].name} is your target. Go get 'em.`)}else msg=no('That one is not available now.')}
+  else if(cmd=='enter'){if(p.alive){const o=p.in?[]:enter(S,p,r);p.in=true;if(o.length)msg=yes(o.join(' '))}}
+  else if(cmd=='go')msg=inside(()=>/^[NSEWUD]$/.test(a)?go(S,p,a):no('Which way?'));
+  else if(cmd=='take')msg=inside(()=>take(S,p,a));
+  else if(cmd=='leave')msg=inside(()=>leave(S,p,a));
+  else if(cmd=='attack'){msg=inside(()=>attack(S,p,a));if(msg.lost)p.in=false;if(msg.win){S=crown(S,msg.champ||id,r);msg.t+=msg.champ?' That was their fifteenth. The ship starts over.':' That makes 15! You are an official assassin. Your name is in the Hall of Fame, and the ship starts over.'}}
+  else if(cmd=='read'){heard=readSqueals(S,p);if(heard.bad){msg=heard;heard=undefined}}
+  else if(cmd=='squeal')msg=has(a?.who)&&Number.isInteger(a.room)&&a.room>0&&a.room<106?squeal(S,p,a.who,a.room):no('The computer needs a name and a room number from 1 to 105.');
+  return{S,msg,heard}}
+// What one caller is allowed to know: never where the others are, unless they are in the same room.
+function view(S,id){const me=S.P[id],P={};for(const q of Object.values(S.P)){const{name,house,alive,kills,tries,killed}=q;P[q.id]={id:q.id,name,house,alive,kills,tries,killed,...(q.room==me.room&&me.in?{room:q.room}:{})}}
+  P[id]={...me};delete P[id].n;delete P[id].nd;return{day:S.day,round:S.round,me:id,P,R:me.in?{[me.room]:S.R[me.room]||[]}:{},news:S.news.slice(0,18),hall:S.hall}}
+export{MAP,NOOKS,ARMS,THING,RULE,newShip,addPlayer,night,seeded,path,go,take,leave,attack,squeal,enter,wake,readSqueals,crewDay,openShip,board,catchUp,serve,view,goodName,FIRST,SECOND,CREW,ashore};
