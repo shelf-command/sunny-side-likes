@@ -3,6 +3,7 @@
 // been here before (site/count.js) and says "new" or "back"; no id, address or list of people reaches this database.
 // Signing in: the page emails OWNER a six-digit code. The browser then stays signed in for 180 days.
 import { OWNERS_HANDLE, claim } from "./ship.js";
+import { pin } from "./map.js";
 import { esc, FROM, missing, page, resend, secret, segment } from "./letter.js";
 export const STATS_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k, v)) WITHOUT ROWID",
@@ -10,12 +11,12 @@ export const STATS_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS door (id TEXT PRIMARY KEY, what TEXT NOT NULL, code TEXT NOT NULL DEFAULT '', tries INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)",
 ];
 const DAY = 864e5, STAY = 180 * DAY, CODE = 15 * 60e3;
-const day = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+export const day = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
 const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOString().slice(0, 10);
 const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs", "ship"], ACTS = ["dial", "nib", "booth", "ship"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "map"], ACTS = ["dial", "nib", "booth", "ship"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb/i;
@@ -68,6 +69,8 @@ export async function hit(req, env, published) {
   const up = env.DB.prepare("INSERT INTO stats VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, k, v) DO UPDATE SET n = n + ?4 RETURNING n");
   const done = await env.DB.batch([["hits", "", 1], ...rows].map(([k, v, n]) => up.bind(d, k, v, n * times)));
   sofar.n = done[0].results[0].n;
+  // A call to the BBS or a visit to the ship puts a pin on the callers' map.
+  if (rows.some(r => r[0] === "act" && ["dial", "ship"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
   return [200, {}];
 }
 // Once a day (and whenever the owner looks): how many people are on the newsletter list, and all likes so far.
@@ -139,7 +142,7 @@ export async function statsPage(req, env, url) {
 // ---- The page
 const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth" };
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 async function numbers(env, url) {
