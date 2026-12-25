@@ -1,0 +1,31 @@
+Unless otherwise noted, all articles, photographs, graphics, video, and other content on GCJ.news are owned by GCJ.news and protected by U.S.
+You may share links to our stories and quote brief excerpts with credit to GCJ.news and a link to the original story.
+You may also print or save stories for your own personal, non-commercial use.
+Some photographs and other material on our site belong to the photographers, organizations, or readers who provided them.
+Those items are credited, and the owner keeps the copyright.
+The GCJ.news name and logo belong to GCJ.news.
+Please do not use them in a way that suggests we endorse or are connected with a product, service, organization, or cause without our permission.
+To republish a GCJ.news story, photograph, or graphic in full, please email contact@gcj.news with what you would like to use and where it will appear.
+Please do not republish our work without permission.
+When you submit material to GCJ.news — including comments, photos, obituaries, letters, and calendar events — you confirm that you have the right to share it, and you give GCJ.news permission to publish, edit, and display it on our website, newsletters, and social media.
+Reporting copyright concerns
+If you believe material on GCJ.news uses your copyrighted work without permission, please email contact@gcj.news or write to GCJ.news, P.O.
+Box 783, Ephrata, WA 98823.
+A description of the copyrighted work
+The link to the material on our site
+Your name, address, telephone number, and email address
+A statement that you believe in good faith the use is not authorized by the copyright owner, its agent, or the law
+A statement that the information in your notice is accurate and that you are the copyright owner or authorized to act on the owner’s behalf
+Your physical or electronic signature
+We will review your notice and remove or disable access to material that infringes, as appropriate.
+Effective Date: November 6, 2026
+See also: Editorial Standards · Community Guidelines · Privacy Policy
+Type to search articles, tags, and authors.
+We use cookies to keep GCJ.news working and, with your consent, to understand how our community uses the site.
+We use this data only internally to run and improve the site — we never sell your personal information.
+See our cookie & privacy policy .
+Settings > Code injection > Site Footer.
+Does nothing on pages without the strip (.gh-header-photo is homepage-only).
+Skipped for visitors who set "reduce motion";
+scrolled out of view or the tab is hidden.
+Remove after the holidays.

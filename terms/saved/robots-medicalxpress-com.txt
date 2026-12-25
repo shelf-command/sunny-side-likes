@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /search/
+Disallow: /rss-feed/search/
+Disallow: /rss-feed/breaking/search/
+Disallow: /rss-feed/tags/
+Disallow: /*/sort/

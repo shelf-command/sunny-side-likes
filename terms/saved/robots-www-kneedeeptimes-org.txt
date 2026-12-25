@@ -1,0 +1,3 @@
+User-agent: *
+Disallow:
+Sitemap: https://www.kneedeeptimes.org/sitemap_index.xml

@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /wp-admin/
+Disallow: /resources/
+Disallow: /tools/
+Disallow: /legal-notice/
+Disallow: /privacy-policy/
+Disallow: */embed/
+Disallow: /search/
+Disallow: */feed/
+Disallow: */feed/rss2/

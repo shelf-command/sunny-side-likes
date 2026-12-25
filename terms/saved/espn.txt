@@ -1,0 +1,97 @@
+ESPN.com News Feeds FAQ - ESPN
+sources inert (media="not all" + data-media) so the preload scanner never fetches dark assets;
+bucketed users get media restored from data-media here (and for nodes added later).
+When the OS is dark the light is hidden until the dark one loads (1s fallback;
+lazy images are skipped), so the light logo never flashes -->
+NBA on Christmas: What to watch in LeBron's return to L.A.
+Texans snap 3-game skid on Stroud's late TD toss to ex-Buckeyes buddy Harrison
+Sirianni takes blame as Ertz goes untargeted with Eagles record within reach
+Jake Paul knocked out cold by Doumbe, casting doubt on his boxing future
+Knicks lock up All-Star center Towns with four-year, $220 million extension
+Sources: DeRozan, Nuggets exploring split amid frustration over his role
+Lakers' Doncic out with quad injury for Christmas Day clash with LeBron, 76ers
+Sources: Former five-star CB Dijon Lee Jr.
+to enter transfer portal, leaving Alabama
+Cowboys' Jones laments 'bum rap' about spending on coaches, wants incentive plan
+From golf carts to dinosaur bones: Why holiday gift exchanges are a marquee event in NFL
+Jake Paul tested his limits in boxing, now he's going back to his YouTube roots
+Our guide to NFL Week 16 games: Matchup previews, predictions, picks and nuggets
+Predictions for NFL Week 16, Christmas Day games: We picked upsets, sleepers, TD scorers, more
+The NBA's most fearsome duo?
+It might be Wemby and the backboard
+3d Ben Golliver and Michael C.
+NFL Friday inactives watch: Loveland, Jacobs set to play;
+The Playbook: Lineup locks and projected scores for every Week 16 game
+Through grief, change and a ring, KAT knows his 'value.' Do the Knicks?
+Hiring Martínez as USMNT coach is a big risk for these three reasons
+Inside one of the fastest Achilles recoveries in NBA history
+Antonio Brown's troubles are fodder for his new comedy routine
+Bowl MVPs: Jackson Arnold has four-TD outing for UNLV
+South Carolina State Bulldogs
+We predicted the score of every game, including the CFP
+Third TGL season starts Sunday with Woods, McIlroy and others in action
+Kentucky returns for the final Power Rankings of 2026
+Women's college basketball Power Rankings: Texas moves up following stacked weekend
+Bears debuting Rivalries and Vikings' 'Winter Warrior' top NFL Week 16 uniforms
+Irrelevant' movie hits home
+Connelly: The PCSA passed: What's good, what's bad and what comes next?
+'Everybody thinks we suck': The 2026 college football season in quotes
+Five fits for Cal QB Jaron-Keawe Sagapolutele in transfer portal
+Six fits for Michigan QB Bryce Underwood in transfer portal
+Who will win the NFC North?
+Best bets to take the division
+NBA awards watch: Is Giannis a good long shot bet for MVP?
+Wyshynski gives gifts to all 32 NHL teams
+World Junior Championship preview: Top contenders, key players to watch
+Ranking the biggest MLB Christmas week moves
+MLB aggrieved fan index: The 10 fanbases in 2026 that have the right to be most frustrated
+Transfer rumors, news: Arsenal eye Vinícius Júnior loan move
+The Premier League has a transfer market bubble ...
+Ranking USWNT players: The top 50 Americans in the player pool for the 2027 World Cup
+Vancouver's glory, Messi MVP and Cavan Sullivan: 2026 MLS season in review
+The 26 best last-second college football endings since 2000
+No panic: Miami has managed to stay calm in the clutch all season
+Want to be the first to get ESPN.com's headlines as soon as they are published?
+Want to find a way to save time if you read many websites?
+This FAQ will show you how and will answer some of the common questions about ESPN.com's news feeds.
+A news feed (also known as an RSS feed) is a listing of a website's content.
+It is updated whenever new content is published to the site.
+News readers "subscribe" to news feeds, which means they download lists of stories at an interval that you specify (every 30 minutes, for example), and present them to you in your news reader.
+A news feed might contain a list of story headlines, a list of excerpts from the stories, or a list containing each story from the website (ESPN.com's news feeds contain story excerpts).
+All news feeds will have a link back to the website, so if you see a headline / excerpt / story you like, you can click on the link for that piece of content and will be taken to the website to read it.
+How do I subscribe to ESPN.com's news feeds?
+Step one is to download your favorite news reader.
+If you have never used one before, try installing one of the news readers mentioned below and see which one you like.
+Point your news reader to the addresses below for each feed you want to subscribe to.
+Top Headlines: https://www.espn.com/espn/rss/news
+NFL Headlines: https://www.espn.com/espn/rss/nfl/news
+NBA Headlines: https://www.espn.com/espn/rss/nba/news
+MLB Headlines: https://www.espn.com/espn/rss/mlb/news
+NHL Headlines: https://www.espn.com/espn/rss/nhl/news
+Motorsports Headlines: https://www.espn.com/espn/rss/rpm/news
+Soccer Headlines: https://www.espn.com/espn/rss/soccer/news
+ESPNU: https://www.espn.com/espn/rss/espnu/news
+College Basketball Headlines: https://www.espn.com/espn/rss/ncb/news
+College Football Headlines: https://www.espn.com/espn/rss/ncf/news
+Poker News: https://www.espn.com/espn/rss/poker/master
+A news reader (also known as a news aggregator) is simply a piece of software that you can use to read your subscribed news feeds.
+It is to news feeds what Outlook, Gmail, Apple Mail and ProtonMail are to email.
+Should I use a news reader?
+The short answer: it depends.
+The longer answer: if you visit a lot of websites on daily basis or read a lot of blogs, a news reader can save you a lot of time.
+Sites like ABCNews.com , Salon , and the New York Times all have syndicated feeds.
+Using a news reader to consume your web media means that you only need to visit a website when you read a story in your news reader that is of interest to you.
+You won't have to visit many sites multiple times every day to see if there are updates;
+your news reader will do that for you and will let you know when there is a new story to be read!
+So, if you visit a lot of websites regularly, or want to be alerted automatically when your websites publishe a new story, using a news reader might make sense.
+Some commonly used news readers are Feedly , Newsblur , Inoreader and Feedbin which offer apps for iOS/Android and web-based readers.
+Depending on whom you ask, the acronym RSS stands for "Really Simple Syndication", "Rich Site Summary", or any of a handful of others.
+The meaning of the acronym is not terribly important, however.
+An RSS feed (also known as a news feed ) is a site's syndicated news feed that you subscribe to using your news reader.
+Syndication refers to the process that occurs when a publisher provides content in a form that can be consumed by software (like a news reader).
+With a syndicated ESPN.com feed, it works like this: ESPN.com (the publisher) publishes a story.
+Your favorite news reader (the software) sees that ESPN.com has published a new story, and probably alerts you with a flashing icon on your screen.
+ESPN makes its news headlines available through RSS feeds to facilitate reading our stories via news aggregators.
+If you choose to display an ESPN RSS feed on a website or app, you are only permitted to display the content that is provided in the feed, you must link to the full article on espn.com using the URLs provided in the feed, and you must indicate that the content has been provided by ESPN.
+You may not incorporate advertising into any ESPN RSS content.
+You may not modify any content provided in the feed, including but not limited to story headlines, story summaries, or URLs.

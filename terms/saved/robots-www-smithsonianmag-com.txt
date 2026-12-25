@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /accounts/*
+Disallow: /accounts/login/
+Disallow: /search?
+Disallow: /rss?
+Disallow: /search?q=
+Disallow: /*?ms=
+Disallow: /*?no-cache=
+Disallow: /article/preview/*/
+Disallow: /blogs/blogpost/preview/*
+Disallow: /dashboard/
+Disallow: /email/
+Disallow: /membership/

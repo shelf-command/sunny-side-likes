@@ -1,0 +1,46 @@
+Republishing Guidelines · Global Voices
+Read this post in Nederlands , 繁體中文 , عربي , Português , русский , Dansk , Español , Français , Malagasy , Ελληνικά , Italiano , Esperanto
+Unless otherwise stated, all content created by Global Voices is published under a Creative Commons Attribution-Only license .
+This means that anyone, anywhere has the right to:
+Share — copy and redistribute the material in any medium or format
+Adapt — remix, transform, and build upon the material for any purpose, even commercially
+As long as they meet the key condition of the license:
+Attribution — You must give appropriate credit, provide a link to the license, and indicate if changes were made.
+You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.
+This radically “open” license encourages redistribution of Global Voices content as widely as possible, as a public good.
+How to republish Global Voices content
+When you share, republish or translate our stories, you must include a link to the original Global Voices story and the name of the author at the top of the republished post.
+This story by Lahar Sarsen originally appeared on Global Voices on March 10, 2014.
+IMPORTANT: Photos, video, audio sourced from other creators may not always be available on the same terms.
+You must seek permission directly from creators to republish their work.
+Please let us know when you republish our stories by either commenting on the original with a link, or sending a note to the Managing Editor using our Contact form.
+We have numerous reciprocal republication partnerships with websites in different languages.
+If you would like to republish our stories regularly or under special terms, please contact us.
+Contributing to Global Voices and Creative Commons
+Contributors to our sites should understand that all content published on Global Voices bears the Creative Commons Attribution license described above.
+This means Global Voices stories and other content may appear in other places on the web as others take advantage of the openness of our license.
+Both authors and Global Voices have permanent and irrevocable permission to republish the content as long as the original is attributed as described above, to meet the conditions of our CC-BY license.
+If a contributor ever wishes to remove their public byline from a story, for security or other reasons, they should contact the managing editor and provide a link to the article(s) in question and an explanation of why this is necessary.
+Posts will not be deleted, however, as Global Voices retains the right to publish them through the Creative Commons license.
+We also do not have the ability to alter or remove public bylines and stories that have been republished on other sites, under the terms of our CC license.
+If contributors are concerned about being associated with sensitive stories, we would ideally address those issues prior to publication.
+Also in What Is Global Voices?
+Frequently Asked Questions (FAQ)
+Corrections and Edit Requests
+Global Voices Policy on AI
+Partner with Global Voices
+Global Voices Translation Services
+Global Voices Story Pitching Form
+UPROAR Story Pitching Form
+action_wp_footer_to_output_deferred_contents() for header_site_translations -->
+The Lingua project at Global Voices works to bring down barriers to understanding through translation.
+action_wp_footer_to_output_deferred_contents() for header_search_menu -->
+action_wp_footer_to_output_deferred_contents() for header_site_menu -->
+Global Climate Justice Fellowship 2025
+Global Climate Justice Fellowship 2024
+Receive great stories from around the world directly in your inbox.
+Global Voices is supported by the efforts of our volunteer contributors, foundations, donors and mission-related services.
+For more information please read our Fundraising Ethics Policy .
+Special thanks to our many sponsors and funders .
+Please support our important work:
+action_wp_footer_to_output_deferred_contents() for post_email_send_form -->

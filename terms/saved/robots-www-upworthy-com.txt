@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /wp-content/uploads/sites/2/wpforms/
+User-agent: *
+Disallow: /wp-json/
+Sitemap: https://www.upworthy.com/sitemap_index.xml

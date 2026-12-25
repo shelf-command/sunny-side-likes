@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /files/*/*.pdf
+Disallow: /files/*/*.html
+Disallow: /core/*
+Disallow: /r/*
+Disallow: /mnt/*
+Disallow: /search/*

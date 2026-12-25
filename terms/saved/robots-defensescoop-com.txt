@@ -1,0 +1,9 @@
+User-agent: *
+Disallow:
+Sitemap: https://defensescoop.com/sitemap_index.xml
+Sitemap: https://cyberscoop.com/sitemap_index.xml
+Sitemap: https://edscoop.com/sitemap_index.xml
+Sitemap: https://fedscoop.com/sitemap_index.xml
+Sitemap: https://statescoop.com/sitemap_index.xml
+Sitemap: https://workscoop.com/sitemap_index.xml
+Sitemap: https://aiscoop.com/sitemap_index.xml

@@ -1,0 +1,3 @@
+User-agent: *
+Disallow:
+Sitemap: https://cincinnatizoo.org/sitemap_index.xml

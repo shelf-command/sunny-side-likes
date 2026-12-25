@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /login_copy/
+Disallow: /login_user/
+Sitemap: https://www.optimistdaily.com/sitemap.xml
+Sitemap: https://www.optimistdaily.com/sitemap.rss

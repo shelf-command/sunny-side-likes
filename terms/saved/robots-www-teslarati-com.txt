@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /wp-admin/admin-ajax.php
+Disallow: /wp-admin/
+Disallow: /wp-includes/
+Disallow: /trackback/
+Disallow: /wp-login.php
+Disallow: /login/
+Disallow: /wp-register.php
+Disallow: /*-avatar/
+Noindex: /*-avatar/

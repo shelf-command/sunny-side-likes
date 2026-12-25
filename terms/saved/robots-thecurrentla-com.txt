@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Sitemap: https://thecurrentla.com/sitemap.xml
+Sitemap: https://thecurrentla.com/sitemap-news.xml

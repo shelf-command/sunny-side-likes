@@ -1,0 +1,8 @@
+WHAV News Feeds - WHAVWHAV
+Grow Your Traffic by Placing WHAV News on Your Website
+Add an RSS Reader to your website (such as Feedwind for standard HTML or Super RSS Reader if you use WordPress) and pick from the categories below to display WHAV News headlines on your site.
+[category_specific_rss_menu]
+Please note: WHAV grants a limited license to use news content provided WHAV News is properly credited everywhere a news feed appears, using the format “WHAV News: (list category),” and that any feeds appear free of charge without sponsorship.
+Click on the feed you wish to display, copy the website URL from your browser and paste into your RSS widget.
+Here are examples of how the news feed will look on your site.
+Display headlines and the first few words of the story.

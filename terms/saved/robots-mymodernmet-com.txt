@@ -1,0 +1,4 @@
+User-agent: *
+Crawl-delay: 5
+Sitemap: https://mymodernmet.com/sitemap_index.xml
+Disallow: /search/
