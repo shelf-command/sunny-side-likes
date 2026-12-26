@@ -184,9 +184,9 @@ export function out(S, p, E) {
   p.in = false; p.torch = RULE.torch; p.dark = false; let t = v ? `You step into the sunshine with ${v} gold in treasure!${p.mate ? ` Your half is ${mine}.` : ""}` : "You step into the sunshine with empty pockets.";
   if (v >= 150) say(S, `${p.name} walked out with ${v} gold in treasure!`); p.room = null; return { t, haul: mine };
 }
-// Somebody opens the coffin: everybody gets out with what they carry, and the sands shift.
+// Somebody opens the sarcophagus: everybody gets out with what they carry, and the sands shift.
 export function open(S, p, E, r) {
-  if (S.R[p.room].k !== "king") return no("There is no coffin here."); const q = p.mate && S.P[p.mate], days = S.day - S.began + 1, mine = bank(S, p, MASK, E);
+  if (S.R[p.room].k !== "king") return no("There is no sarcophagus here."); const q = p.mate && S.P[p.mate], days = S.day - S.began + 1, mine = bank(S, p, MASK, E);
   E.found = { who: p.id, mate: q ? q.robot ? q.name : q.id : null, gold: mine, days }; const N = newTomb(r, S.gen + 1, S.day), line = `${p.name}${q ? " and " + q.name : ""} found King Tut! The sands have shifted, and the tomb is all new.`;
   for (const o of people(S)) { if (o !== p) { const v = o.in ? worth(o.gold) : 0; bank(S, o, 0, E); note(o, `${line}${o.in ? ` You ran for daylight${v ? ` with ${v} gold in treasure` : ""}.` : ""}`); } }
   for (const o of people(S)) N.P[o.id] = { ...o, in: false, room: null, gold: [], bag: o.bag.filter(t => t !== "eye"), seen: {}, clues: [], foe: null, q: null, torch: RULE.torch, dark: false, mate: o.mate && !S.P[o.mate].robot ? o.mate : null };

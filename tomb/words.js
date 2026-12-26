@@ -26,13 +26,13 @@ export const ROOMS = [[
   ["Pale Hall", "White walls, white floor, and one dark handprint, up near the ceiling."], ["Hall of Broken Seals", "Every seal is broken. From the inside."],
   ["Room of Knots", "Ropes, tied in a thousand knots. One is untying itself."], ["Cold Room", "You can see your breath. You can see somebody else's, too."],
   ["Crooked Passage", "The floor tilts gently toward the dark."], ["Last Lamp", "An old lamp is burning. Who lit it?"],
-  ["Door of Sighs", "The door lets out a long, tired breath."], ["Gold Dust Room", "Gold dust covers the floor, with a clean spot the size of a coffin."],
+  ["Door of Sighs", "The door lets out a long, tired breath."], ["Gold Dust Room", "Gold dust covers the floor, with a clean spot the size of a sarcophagus."],
 ]];
 export const SPECIAL = {
   door: ["The Entrance", "Daylight, warm and yellow. It has never looked so good."],
   sphinx: ["The Sphinx's Den", "A stone sphinx fills the room. Its eyes follow you."],
   judge: ["Hall of Judgment", "Anubis waits beside a golden scale. On one side lies a feather."],
-  king: ["The Burial Chamber", "Gold. Everywhere, gold. And in the middle, a coffin, with a boy's calm golden face."],
+  king: ["The Burial Chamber", "Gold. Everywhere, gold. And in the middle, a sarcophagus, with a boy's calm golden face."],
 };
 // Treasures by level: what it is and what it's worth. Many are things really found in King Tut's tomb.
 export const LOOT = [["string of clay beads", 5, 0], ["copper bracelet", 10, 0], ["painted jar", 10, 0], ["bronze mirror", 15, 0], ["senet game board", 20, 0],
