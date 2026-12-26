@@ -1,0 +1,12 @@
+User-agent: *
+Content-Signal: search=yes,ai-train=no,use=reference
+Allow: /
+User-agent: *
+Crawl-delay: 30
+User-agent: *
+Disallow: /?s=
+Disallow: /page/*/?s=
+Disallow: /search/
+Disallow: /wp-json/
+Disallow: /?rest_route=
+Sitemap: https://coastalreview.org/sitemap_index.xml
