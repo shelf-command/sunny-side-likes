@@ -9,25 +9,33 @@ export const SHIP_SCHEMA = [
 const SHIPS = 5, NEW_PER_NETWORK = 4, NEW_PER_DAY = 300, rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const eastern = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 export const dayOf = ms => Date.parse(eastern.format(ms)) / 864e5;
-const hash = async k => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ship:" + k)))].map(b => b.toString(16).padStart(2, "0")).join("");
+export const hash = async k => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ship:" + k)))].map(b => b.toString(16).padStart(2, "0")).join("");
+export const CODE = /^[A-HJ-NP-Z2-9]{12}$/;
 const full = { error: "full", t: "Every bunk on every ship is taken today. Please call back tomorrow." };
+
+// A new caller, for the ship or for blackjack. Answers with nothing if all went well, or with what to tell them.
+export async function enroll(req, env, network, name, h, today) {
+  const db = env.DB;
+  if (!goodName(name)) return [400, { error: "name" }];
+  const net = await network(req.headers.get("cf-connecting-ip") || "");
+  // The scrambled network is only for this day's limit on new callers, then it is erased.
+  const [, seen] = await db.batch([db.prepare("UPDATE callers SET net = NULL WHERE net IS NOT NULL AND day < ?").bind(today),
+    db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(net = ?1), 0) AS same FROM callers WHERE day = ?2").bind(net, today)]);
+  if (seen.results[0].same >= NEW_PER_NETWORK || seen.results[0].n >= NEW_PER_DAY) return [429, { error: "busy", t: "A lot of new callers today. Please try again tomorrow." }];
+  const made = await db.prepare("INSERT OR IGNORE INTO callers (h, name, day, net) VALUES (?, ?, ?, ?)").bind(h, name, today, net).run();
+  if (!made.meta.changes) return [409, { error: "taken", t: "Somebody already goes by that name. Try another." }];
+  return null;
+}
 
 export async function ship(req, env, network, now = Date.now()) {
   const text = await req.text();
   let b; try { b = text.length < 300 && JSON.parse(text); } catch {}
-  if (!b || typeof b.key !== "string" || !/^[A-HJ-NP-Z2-9]{12}$/.test(b.key) || !/^[a-z]{2,8}$/.test(b.do)) return [400, { error: "bad request" }];
+  if (!b || typeof b.key !== "string" || !CODE.test(b.key) || !/^[a-z]{2,8}$/.test(b.do)) return [400, { error: "bad request" }];
   const db = env.DB, h = await hash(b.key), today = dayOf(now);
   const find = () => db.prepare("SELECT c.id, c.name, c.ship, s.v, s.body FROM callers c LEFT JOIN ships s ON s.n = c.ship WHERE c.h = ?").bind(h).first();
   let c = await find();
   if (!c && b.do === "join") {
-    if (!goodName(b.name)) return [400, { error: "name" }];
-    const net = await network(req.headers.get("cf-connecting-ip") || "");
-    // The scrambled network is only for this day's limit on new callers, then it is erased.
-    const [, seen] = await db.batch([db.prepare("UPDATE callers SET net = NULL WHERE net IS NOT NULL AND day < ?").bind(today),
-      db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(net = ?1), 0) AS same FROM callers WHERE day = ?2").bind(net, today)]);
-    if (seen.results[0].same >= NEW_PER_NETWORK || seen.results[0].n >= NEW_PER_DAY) return [429, { error: "busy", t: "A lot of new callers today. Please try again tomorrow." }];
-    const made = await db.prepare("INSERT OR IGNORE INTO callers (h, name, day, net) VALUES (?, ?, ?, ?)").bind(h, b.name, today, net).run();
-    if (!made.meta.changes) return [409, { error: "taken", t: "Somebody already goes by that name. Try another." }];
+    const no = await enroll(req, env, network, b.name, h, today); if (no) return no;
     c = await find();
   }
   if (!c) return [404, { error: "unknown", t: "Nobody here knows that code." }];
@@ -44,7 +52,7 @@ export async function ship(req, env, network, now = Date.now()) {
       : await db.prepare("INSERT OR IGNORE INTO ships VALUES (?, 1, ?)").bind(n, JSON.stringify(S)).run();
     if (!saved.meta.changes) { await new Promise(r => setTimeout(r, 15 + rnd() * 60)); continue; }   // someone else moved first: look again
     if (c.ship !== n) await db.prepare("UPDATE callers SET ship = ? WHERE id = ?").bind(n, c.id).run();
-    return [200, { S: view(S, id), msg: out.msg || null, rep: !!out.rep, heard: out.heard, moved }];
+    return [200, { S: view(S, id), msg: out.msg || null, rep: !!out.rep, heard: out.heard, moved: moved && (c.ship ? true : "new") }];
   }
   return [503, { error: "busy", t: "The line is busy. Try that again." }];
 }

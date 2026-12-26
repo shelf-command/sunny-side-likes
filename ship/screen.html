@@ -33,7 +33,7 @@ async function call(cmd,a,next,extra){if(busy)return;busy=true;const slow=setTim
   try{const q=await fetch(API,{method:'POST',body:JSON.stringify({key:code,do:cmd,a,...extra}),signal:AbortSignal.timeout?.(12000)});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
   clearTimeout(slow);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);
   S=o.S;me=S.P[S.me];msg=o.msg;heard=o.heard||null;const N=me.night;
-  if(o.moved&&extra)return welcome();if(o.moved)msg={t:'You were gone more than 30 days, so your old bunk went to somebody new. Here is a fresh one.'};
+  if(o.moved&&(extra||o.moved=='new'))return welcome();if(o.moved)msg={t:'You were gone more than 30 days, so your old bunk went to somebody new. Here is a fresh one.'};
   if(cmd!='seen'&&(o.rep||N.notes.length||(cmd=='hello'&&N.steps)))return morning(o.rep||cmd=='hello');next()}
 function trouble(o,cmd,a,next,extra){page('LINE TROUBLE','out');say(o.t||'Something went wrong on our end.');if(o.error=='unknown')return code='',btn('START OVER',start);if(o.error=='taken')return btn('PICK ANOTHER NAME',()=>start());btn('REDIAL',()=>call(S?'hello':cmd,S?0:a,S?menu:next,S?0:extra),'hot');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;m.append(e);return e},say=(x,c)=>el('p',c,x);

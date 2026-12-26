@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Blackjack: And Now, Good News BBS</title><meta name="description" content="Bulletin board blackjack with a top 10, and one house bank that every caller shares. Play credits only."><link rel="canonical" href="https://andnowgoodnews.com/blackjack"><meta property="og:title" content="Bulletin Board Blackjack"><meta property="og:description" content="Every caller shares one house bank. Will you be the one who breaks it? Play credits only."><meta property="og:url" content="https://andnowgoodnews.com/blackjack"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0f3b2a;--ink:#e6f8e4;--acc:#ffd76a}body.out{--bg:#2a2a30;--ink:#ececf2}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:min(calc((100vw - 18px)/20.7),23px)/1.3 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;overflow-x:clip}
+main{width:34ch;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 0 24px}
+h1{font:inherit;font-weight:700;margin:0;color:var(--acc)}h1:focus{outline:0}p{margin:9px 0 0;overflow-wrap:break-word}
+.row{display:flex;justify-content:space-between}.a{color:var(--acc)}.b{font-weight:700}
+pre{margin:9px 0 0;font:inherit;line-height:1.12;overflow:clip}
+.say{margin-top:10px;padding:8px 1ch;border:2px dashed var(--acc)}
+button{display:block;width:100%;min-height:50px;margin:9px 0 0;padding:9px 1ch;font:inherit;font-weight:700;text-align:left;color:var(--bg);background:var(--ink);border:0;border-radius:0;cursor:pointer;touch-action:manipulation}
+button.q{background:transparent;color:var(--ink);border:2px solid var(--ink);font-weight:400}button.hot{background:var(--acc);color:#1c1405}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{font-size:1.35em;font-weight:700;color:var(--acc);user-select:all;-webkit-user-select:all;white-space:nowrap}.wait{opacity:.6}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:9px}.pad button{margin:0;text-align:center;padding:4px 0}.pad button:disabled{background:transparent;color:var(--ink);opacity:.38;border:2px dotted var(--ink);font-weight:400;cursor:default}
+input{width:100%;min-height:50px;margin-top:9px;padding:6px 1ch;font:inherit;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:0;text-transform:uppercase}
+.hand{border-top:2px dotted var(--ink);margin-top:9px;padding-top:6px}.cards{min-height:1.5em;font-size:1.5em;line-height:1.4;font-weight:700}.cards span{white-space:nowrap;margin-right:.35ch;display:inline-block}.cards .r{color:#ffb0a3}
+.end{min-height:3.4em;margin-top:9px;font-weight:700;color:var(--acc)}
+@keyframes hit{0%,60%{background:var(--acc);color:#1c1405}30%{background:transparent}}.boom{text-align:center;font-weight:700;padding:14px 0;margin-top:10px;animation:hit .7s steps(2)}
+@media(prefers-reduced-motion:reduce){.boom{animation:none}}
+</style></head><body><main id="m"><h1>Blackjack</h1><p>Dialing... If nothing happens, this game needs JavaScript turned on.</p><p><a style="color:inherit" href="/bbs">Back to the BBS</a></p></main>
+<script>
+{
+/*WORDS*/
+const API='https://go.andnowgoodnews.com/jack',m=document.getElementById('m');
+let S=null,msg='',keys={},busy=false,code='',turn=0,bet=10;
+// The same call-back code as Space Ship of Death, so a caller has one handle for both.
+try{code=localStorage.getItem('ship-code')||''}catch{}
+const AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>AZ[b%32]).join(''),shown=c=>c.match(/.{4}/g).join('-');
+const N=n=>n.toLocaleString('en-US'),cr=n=>N(n)+' credit'+(n==1?'':'s'),slow=matchMedia('(prefers-reduced-motion:reduce)').matches?0:420,rest=t=>new Promise(r=>setTimeout(r,t));
+// Every move goes to the board's own computer. It deals the cards and never sends the dealer's hidden one.
+async function call(cmd,a,next,extra){if(busy)return;busy=true;const dim=setTimeout(()=>m.classList.add('wait'),350);let o,ok=false;
+  try{const q=await fetch(API,{method:'POST',body:JSON.stringify({key:code,do:cmd,a,...extra}),signal:AbortSignal.timeout?.(12000)});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
+  clearTimeout(dim);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);if(cmd!='board'){S=o;msg=o.msg||''}next(o)}
+function trouble(o,cmd,a,next,extra){page('LINE TROUBLE','out');say(o.t||'Something went wrong on our end.');if(o.error=='unknown')return code='',void btn('START OVER',start);if(o.error=='taken'||o.error=='name')return btn('PICK ANOTHER NAME',()=>start());
+  const mid=S?.hand&&!S.hand.done||cmd=='bet';btn('REDIAL',()=>S?call('hello',0,()=>S.hand&&(mid||!S.hand.done)?table(99):menu()):call(cmd,a,next,extra),'hot');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+const el=(t,c,x,p=m)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;p.append(e);return e},say=(x,c)=>el('p',c,x);
+const btn=(x,f,c,k,p=m)=>{const b=el('button',c||'',x,p);b.onclick=f;if(k)keys[k]=f;return b};
+const row=(a,b,c)=>{const d=el('div','row '+(c||''));el('span','',a,d);el('span','',b,d);return d};
+function page(t,cls){turn++;m.textContent='';keys={};document.body.className=cls||'';const h=el('h1','',t);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0);if(msg){say(msg,'say');msg=''}}
+const ART=String.raw`
+   .-------.  .-------.
+   |A      |  |J      |
+   |   .   |  |  _ _  |
+   |  / \  |  | ( v ) |
+   | (_ _) |  |  \ /  |
+   |  /_\  |  |   '   |
+   |      A|  |      J|
+   '-------'  '-------'`.slice(1);
+let w1=FIRST[Math.random()*FIRST.length|0],w2=SECOND[Math.random()*SECOND.length|0];const other=(L,w)=>{let x;do x=L[Math.random()*L.length|0];while(x==w);return x};
+function start(){page('AND NOW, GOOD NEWS BBS');el('pre','a',ART).setAttribute('aria-hidden','true');say('BLACKJACK','a b');say('Every caller plays against the same house bank. Will you be the one who breaks it?');say('Play credits only. They can\'t be bought, sold or cashed in.');
+  say('Your handle, for all to see:');say(w1+' '+w2,'big');btn('CHANGE FIRST WORD',()=>{w1=other(FIRST,w1);start()},'q');btn('CHANGE SECOND WORD',()=>{w2=other(SECOND,w2);start()},'q');btn('SIT DOWN',join,'hot');btn('I HAVE A CALL-BACK CODE',recall,'q');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+function join(){code=newCode();call('join',0,welcome,{name:w1+' '+w2})}
+const keep=()=>{try{localStorage.setItem('ship-code',code);return localStorage.getItem('ship-code')==code}catch{return false}};
+function welcome(){const k=keep();page('WELCOME, '+S.name);say('No email, no password, no sign-up.');codeBox(k);btn('CONTINUE',menu,'hot')}
+function codeBox(k=true){say(k?'This phone will remember you. To play from another phone, or if this one forgets, use your call-back code:':'This browser will not remember you, so write down your call-back code:');say(shown(code),'big');say('It works for Space Ship of Death, too. Keep it to yourself. Anyone with it can play as you.');const b=btn('COPY THE CODE',async()=>{try{await navigator.clipboard.writeText(shown(code));b.textContent='COPIED'}catch{b.textContent='PRESS AND HOLD THE CODE'}},'q')}
+function mine(){page('YOUR CALL-BACK CODE');row('Your handle:',S.name);codeBox();btn('BACK',menu)}
+function recall(){page('CALL-BACK CODE');say('Type the 12 letters and numbers.');const i=el('input');i.maxLength=16;i.autocomplete='off';i.autocapitalize='characters';i.spellcheck=false;i.placeholder='XXXX-XXXX-XXXX';i.setAttribute('aria-label','Call-back code');
+  const f=()=>{const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){msg='That code should be 12 letters and numbers.';return recall()}code=c;call('hello',0,()=>{keep();hello()})};btn('CALL BACK',f,'hot');btn('BACK',start,'q');i.onkeydown=e=>{if(e.key=='Enter')f()}}
+const when=n=>n<1?'today':n==1?'yesterday':n+' days ago';
+// The first screen of a call: what the other callers did to the bank since this one hung up.
+function hello(){keep();const w=S.news;if(!w||!w.broke.length&&w.was==S.bank)return menu();page('WHILE YOU WERE GONE');
+  for(const b of w.broke)say(`${b.name} broke the bank ${when(b.ago)} and cleaned out the last ${cr(b.had)}!`,'say');
+  if(w.broke.length)say(`The house brought in more money. The bank holds ${N(S.bank)} now.`);
+  else say(S.bank<w.was?`Other callers have been winning. The bank was ${N(w.was)} when you hung up. Now it is down to ${N(S.bank)}.`:`The bank was ${N(w.was)} when you hung up. Now it is ${N(S.bank)}.`);
+  if(S.bank<=150)say('It would not take much to break it...','a b');btn('CONTINUE',menu,'hot','c')}
+function bank(){row('House bank:',N(S.bank),'b a')}
+function menu(){keep();page('BULLETIN BOARD BLACKJACK');bank();row('Your credits:',N(S.credits));row('Hands left today:',S.hands);row('Your best ever:',S.best>100?N(S.best)+(S.place&&S.place<=10?` (#${S.place})`:''):'none yet');
+  const live=S.hand&&!S.hand.done;if(live)btn('[P] FINISH YOUR HAND',()=>table(99),'hot','p');else if(S.credits<1)say('The house has your last credit. Call back tomorrow for a fresh 100.','say');else if(S.hands<1)say(`That is all 30 hands for today. You finished with ${cr(S.credits)}. Call back tomorrow for a fresh 100.`,'say');else btn('[P] PLAY',wager,'hot','p');
+  btn('[T] TOP 10',()=>call('board',0,top),'','t');btn('[W] WHO BROKE THE BANK',()=>call('board',0,wall),'','w');btn('[H] HOW TO PLAY',how,'q','h');btn('[B] MY CALL-BACK CODE',mine,'q','b');btn('[G] GOODBYE: HANG UP',bye,'','g')}
+function bets(p){const max=Math.min(100,S.credits),L=[5,10,25,50,100];if(max<100&&!L.includes(max))L.push(max);const pad=el('div','pad','',p);for(const n of L.sort((a,b)=>a-b)){const b=btn(n==S.credits&&n<100?'ALL '+n:String(n),()=>{bet=n;call('bet',n,()=>S.msg?menu():table(0))},n==bet&&n<=max?'hot':'',0,pad);b.disabled=n>max;b.setAttribute('aria-label','Bet '+n)}}
+function wager(){page('PLACE YOUR BET');bank();row('Your credits:',N(S.credits));row('Hands left today:',S.hands);say('How much?');bets(m);btn('BACK',menu,'q')}
+const RANK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],LONG=['ace','2','3','4','5','6','7','8','9','10','jack','queen','king'],SUIT=['spades','hearts','diamonds','clubs'];
+function card(p,c){const s=c/13|0,e=el('span',s==1||s==2?'r':'','['+RANK[c%13]+'\u2660\u2665\u2666\u2663'[s]+'\uFE0E]',p);e.setAttribute('role','img');e.setAttribute('aria-label',LONG[c%13]+' of '+SUIT[s]);return e}
+const points=L=>{let t=0,a=0;for(const c of L){const r=c%13;t+=r?Math.min(r+1,10):11;a+=!r}while(t>21&&a){t-=10;a--}return t};
+const SAID={bust:'You went over 21.',push:'A tie. You keep your bet.',blackjack:'BLACKJACK!',dealer:'The dealer has blackjack.',over:'The dealer went over 21!',win:'You win!',lose:'The dealer wins.'};
+// had: how many of your cards were already on the table, so only new ones are dealt out one at a time.
+async function table(had){const h=S.hand,said=msg;msg='';page('BLACKJACK');const me=turn,on=()=>me==turn;const b=el('div','row b a'),bt=el('span','','House bank:',b),bn=el('span','','',b);
+  row('Betting '+h.bet,'Hands left '+S.hands);const put=(who)=>{const d=el('div','hand'),t=el('div','row','',d);el('span','',who,t);const n=el('span','b','',t);return[el('div','cards','',d),n]};
+  const[dc,dn]=put('DEALER'),[pc,pn]=put(S.name),end=el('div','end'),pad=el('div');end.setAttribute('role','status');if(said)end.textContent=said;bn.textContent=N(S.broke?S.broke.had:S.bank+(h.done?h.won:0));
+  const beat=async()=>{if(slow&&had<99)await rest(slow);return on()},down=()=>{const e=el('span','','[??]',dc);e.setAttribute('role','img');e.setAttribute('aria-label','hidden card');return e};
+  const first=had<2;for(let i=0;i<h.p.length;i++){if(i>=had&&!await beat())return;card(pc,h.p[i]);pn.textContent=points(h.p.slice(0,i+1));if(first&&i==0){if(!await beat())return;card(dc,h.d[0])}if(first&&i==1){if(!await beat())return;down()}}
+  if(!first){card(dc,h.d[0]);down()}dn.textContent=h.done?'':'shows '+points([h.d[0]]);
+  if(!h.done){btn('[H] HIT',()=>call('hit',0,()=>table(h.p.length)),'hot','h',pad);btn('[S] STAND',()=>call('stand',0,()=>table(h.p.length)),'','s',pad);if(h.p.length==2&&S.credits>=h.bet*2)btn(`[D] DOUBLE TO ${h.bet*2}`,()=>call('double',0,()=>table(h.p.length)),'q','d',pad);return}
+  for(let i=1;i<h.d.length;i++){if(!await beat())return;if(i==1)dc.lastChild.remove();card(dc,h.d[i]);dn.textContent=points(h.d.slice(0,i+1))}if(!await beat())return;
+  bn.textContent=N(S.bank);end.textContent=SAID[h.how]+(h.won>0?` Plus ${N(h.won)}.`:h.won<0?` You lose ${N(-h.won)}.`:'')+` You have ${cr(S.credits)}.`+(S.record?' Your best ever!':'');
+  if(S.broke){el('div','boom','YOU BROKE THE BANK!',pad);el('p','',`You cleaned out the last ${cr(S.broke.had)}. Your name goes on the wall, and the house starts a new bank of ${N(S.broke.now)}.`,pad);btn('SEE THE WALL',()=>call('board',0,wall),'q',0,pad)}
+  if(S.credits<1)el('p','','That was your last credit. Call back tomorrow for a fresh 100.',pad);else if(S.hands<1)el('p','','That was your last hand for today. Call back tomorrow for a fresh 100.',pad);
+  else{const n=Math.min(bet,S.credits,100);btn(`[N] NEXT HAND, BET ${n}`,()=>{call('bet',n,()=>S.msg?menu():table(0))},'hot','n',pad);btn('[C] CHANGE BET',wager,'q','c',pad)}
+  btn('[M] MENU',menu,'q','m',pad)}
+const list=(L,f)=>{for(const r of L){const d=row(...f(r),r.me?'a b':'');if(r.me)d.setAttribute('aria-current','true')}};
+function top(o){page('TOP 10');say('The most credits anyone has held.');if(!o.top.length)say('Nobody yet. Get above 100 and the top spot is yours.','say');el('div','hand');list(o.top,r=>[`${String(o.top.indexOf(r)+1).padStart(2)}. ${r.name}`,N(r.best)]);if(S.best>100&&!o.top.some(r=>r.me))say(`You are #${S.place} with ${N(S.best)}.`);btn('BACK',menu)}
+function wall(o){page('WHO BROKE THE BANK');if(!o.wall.length)say('Nobody yet. The first name on this wall could be yours.','say');else el('div','hand');list(o.wall,r=>[r.name,when(r.ago)]);row('In the bank now:',N(o.bank),'b').style.marginTop='14px';btn('BACK',menu)}
+function how(){page('HOW TO PLAY');for(const t of ['1. Get closer to 21 than the dealer without going over.','2. Number cards count as they are. Jacks, queens and kings are 10. An ace is 11, or 1 if 11 would put you over.','3. HIT takes a card. STAND stops. DOUBLE doubles your bet for exactly one more card.','4. An ace with a 10, jack, queen or king right away is blackjack. It pays 3 to 2.','5. The dealer must stop at 17 or more. A tie gives your bet back.','6. Every hand uses a fresh deck. There is no splitting and no insurance.','7. You get 100 credits and 30 hands a day. Bet up to 100. A new day starts at midnight, Eastern time.'])say(t);
+  say('THE HOUSE BANK','a b');for(const t of ['Every caller shares it. What you win comes out of it. What you lose goes back in.','Take the last of it and you broke the bank. Your name goes on the wall, and the house starts a new one.','If you leave it nearly empty, somebody else may finish the job before you call back.'])say(t);
+  say('Play credits only. They can\'t be bought, sold or cashed in.');say('Some Atari bulletin boards had blackjack back in the 1980s. This one is new, written in that spirit.');btn('BACK',menu)}
+function bye(){page('GOODBYE, '+S.name,'out');say(`You leave the table with ${cr(S.credits)}.`);say(`The house bank holds ${N(S.bank)}. Somebody else may be next...`,'a');if(S.credits>0&&S.hands>0)say(`You still have ${S.hands} hand${S.hands==1?'':'s'} today if you come back.`);el('pre','','\n+++\nATH\nNO CARRIER');btn('[C] CALL BACK NOW',()=>call('hello',0,hello),'q','c');btn('BACK TO THE BBS',()=>location.href='/bbs')}
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const f=keys[e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+code?call('hello',0,hello):start();
+}</script><script src="count.js" defer></script><script>addEventListener('load',()=>window.count?.({a:'jack'}))</script></body></html>
