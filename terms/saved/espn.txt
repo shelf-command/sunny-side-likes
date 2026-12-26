@@ -3,27 +3,37 @@ sources inert (media="not all" + data-media) so the preload scanner never fetche
 bucketed users get media restored from data-media here (and for nodes added later).
 When the OS is dark the light is hidden until the dark one loads (1s fallback;
 lazy images are skipped), so the light logo never flashes -->
-NBA on Christmas: What to watch in LeBron's return to L.A.
-Texans snap 3-game skid on Stroud's late TD toss to ex-Buckeyes buddy Harrison
-Sirianni takes blame as Ertz goes untargeted with Eagles record within reach
-Jake Paul knocked out cold by Doumbe, casting doubt on his boxing future
-Knicks lock up All-Star center Towns with four-year, $220 million extension
-Sources: DeRozan, Nuggets exploring split amid frustration over his role
-Lakers' Doncic out with quad injury for Christmas Day clash with LeBron, 76ers
-Sources: Former five-star CB Dijon Lee Jr.
-to enter transfer portal, leaving Alabama
-Cowboys' Jones laments 'bum rap' about spending on coaches, wants incentive plan
+1 seed with thrilling win over Broncos
+10h Nick Suss and Jeff Legwold
+Bronny defends LeBron, bests dad in NBA's first father-son duel
+Packers' Franklin adamant he did not try to injure Bears RB Monangai
+11h Rob Demovsky and Courtney Cronin
+McVay takes blame for ill-fated QB sneak as Rams' playoff odds fall
+JSN torches All-Pro McDuffie to keep pace for single-season receiving record
+Schottenheimer: Cowboys' scout team cards found, not game plan
+12h Todd Archer and Michael Dirocco
+Bills declare Christmas miracle after Moore returns from injury scare to catch pivotal TD
+Broncos' Bryant owns late fumble, Nix expresses faith in WR
+LeBron gets mixed reception but reflects fondly on time in L.A.
 From golf carts to dinosaur bones: Why holiday gift exchanges are a marquee event in NFL
-Jake Paul tested his limits in boxing, now he's going back to his YouTube roots
+Bears clinch playoff berth with wild win over Packers
+14h Courtney Cronin and Rob Demovsky
+NBA Christmas games: Reasons for hope, concern for 10 contenders
+Rams' playoff hopes further diminish after Seahawks' impressive showing
+6h Brady Henderson and Sarah Barshop
 Our guide to NFL Week 16 games: Matchup previews, predictions, picks and nuggets
-Predictions for NFL Week 16, Christmas Day games: We picked upsets, sleepers, TD scorers, more
-The NBA's most fearsome duo?
-It might be Wemby and the backboard
-3d Ben Golliver and Michael C.
-NFL Friday inactives watch: Loveland, Jacobs set to play;
+Predictions for NFL Week 16: We picked upsets, sleepers, TD scorers and more
+Seahawks play Grinch, troll Rams multiple times after Christmas win
+Irrelevant' movie hits home
+Jake Paul tested his limits in boxing, now he's going back to his YouTube roots
+NFL Saturday inactives watch: Chase Brown questionable
 The Playbook: Lineup locks and projected scores for every Week 16 game
-Through grief, change and a ring, KAT knows his 'value.' Do the Knicks?
 Hiring Martínez as USMNT coach is a big risk for these three reasons
+How Martínez will be different from Pochettino for the USMNT
+Two lost picks, a $15M fine and the GM suspended: Why the NBA was hard on the Bucks
+NBA buzz: Latest news, updates and intel for the season
+NBA Christmas Day drip, led by LeBron James and Victor Wembanyama
+Santa Doncic: Luka surprises Lakers' arena staff with Christmas note and gift card
 Inside one of the fastest Achilles recoveries in NBA history
 Antonio Brown's troubles are fodder for his new comedy routine
 Bowl MVPs: Jackson Arnold has four-TD outing for UNLV
@@ -32,8 +42,6 @@ We predicted the score of every game, including the CFP
 Third TGL season starts Sunday with Woods, McIlroy and others in action
 Kentucky returns for the final Power Rankings of 2026
 Women's college basketball Power Rankings: Texas moves up following stacked weekend
-Bears debuting Rivalries and Vikings' 'Winter Warrior' top NFL Week 16 uniforms
-Irrelevant' movie hits home
 Connelly: The PCSA passed: What's good, what's bad and what comes next?
 'Everybody thinks we suck': The 2026 college football season in quotes
 Five fits for Cal QB Jaron-Keawe Sagapolutele in transfer portal
@@ -41,14 +49,10 @@ Six fits for Michigan QB Bryce Underwood in transfer portal
 Who will win the NFC North?
 Best bets to take the division
 NBA awards watch: Is Giannis a good long shot bet for MVP?
-Wyshynski gives gifts to all 32 NHL teams
-World Junior Championship preview: Top contenders, key players to watch
 Ranking the biggest MLB Christmas week moves
 MLB aggrieved fan index: The 10 fanbases in 2026 that have the right to be most frustrated
-Transfer rumors, news: Arsenal eye Vinícius Júnior loan move
-The Premier League has a transfer market bubble ...
-Ranking USWNT players: The top 50 Americans in the player pool for the 2027 World Cup
-Vancouver's glory, Messi MVP and Cavan Sullivan: 2026 MLS season in review
+Transfer rumors, news: Liverpool make move for Barcelona's Balde
+ESPN ScoutCenter: Who could Liverpool sign to replace Salah long term?
 The 26 best last-second college football endings since 2000
 No panic: Miami has managed to stay calm in the clutch all season
 Want to be the first to get ESPN.com's headlines as soon as they are published?

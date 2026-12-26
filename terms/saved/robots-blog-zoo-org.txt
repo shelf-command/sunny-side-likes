@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /search
+Disallow: /share-widget
+Allow: /
+Sitemap: https://blog.zoo.org/sitemap.xml

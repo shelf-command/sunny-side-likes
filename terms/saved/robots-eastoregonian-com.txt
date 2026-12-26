@@ -1,0 +1,8 @@
+User-agent: *
+Disallow:
+Sitemap: https://oregoncapitalinsider.com/sitemap_index.xml
+Sitemap: https://north.carpentermediagroup.com/coastriverbusinessjournal/sitemap_index.xml
+Sitemap: https://milwaukiereview.com/sitemap_index.xml
+Sitemap: https://wilsonvillespokesman.com/sitemap_index.xml
+Sitemap: https://north.carpentermediagroup.com/juneauempire/sitemap_index.xml
+Sitemap: https://north.carpentermediagroup.com/sponsored/sitemap_index.xml

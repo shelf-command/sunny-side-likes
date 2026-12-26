@@ -1,0 +1,5 @@
+User-agent: *
+Disallow:
+Sitemap: https://www.kaxe.org/sitemap.xml
+Sitemap: https://www.kaxe.org/sitemap-latest.xml
+Sitemap: https://www.kaxe.org/news-sitemap-content.xml

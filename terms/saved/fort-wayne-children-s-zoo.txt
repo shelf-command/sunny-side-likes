@@ -1,0 +1,9 @@
+Site Policies | Fort Wayne Zoo
+The Fort Wayne Zoo strives to provide accessible information and equal access to the opportunities provided by this website.
+It is our goal to accommodate different types of accessibility needs across multiple devices, browsers, and operating systems.
+The accessibility of this site will be measured according to the World Wide Web Consortium’s (W3C’s) Web Content Accessibility Guidelines (WCAG) 2.1 Level AA and the Web Accessibility Initiative Accessible Rich Internet Applications Suite (WAI-ARIA) 1.0 for web content.
+We’re working hard toward Level AA accessibility.
+Routine re-evaluations are done to be sure changed content or enhanced functionality is compliant.
+In addition to evaluations done by software tools, real-world testing is being done by users who use screen readers, navigate with a keyboard, etc.
+If you would like to request information or report an issue relating to accessibility, please let us know.
+Email us at info@kidszoo.com
