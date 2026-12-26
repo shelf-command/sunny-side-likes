@@ -14,7 +14,7 @@ from urllib.robotparser import RobotFileParser
 HERE = Path(__file__).parent; SAVED = HERE / "saved"; NEWS = HERE.parent.parent / "sunny-side-news"
 AGENT = "Mozilla/5.0 (compatible; feed-reader)"
 PAGES = json.loads((HERE / "pages.json").read_text())
-KEY = re.compile(r"\brss\b|\bfeeds?\b|hyperlink|\blink(s|ing)?\b|robot|spider|scrap|crawl|automat|artificial|machine learning|\bAI\b|aggregat|headline|commercial|permission|republish|syndicat|data mining|licen[cs]e", re.I)
+KEY = re.compile(r"\brss\b|\bfeeds?\b|hyperlink|\blink(s|ing)?\b|robot|spider|scrap|crawl|automat|artificial|machine learning|\bAI\b|aggregat|headline|commercial|permission|republish|syndicat|data mining|licen[cs]e|content-signal", re.I)
 
 def get(url):
     try:
