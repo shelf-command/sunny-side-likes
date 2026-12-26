@@ -16,7 +16,7 @@ const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOStrin
 const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "map"], ACTS = ["dial", "nib", "booth", "ship"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "map"], ACTS = ["dial", "nib", "booth", "ship", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb/i;
@@ -101,7 +101,7 @@ export async function daily(env, force) {
 // ---- The door
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const cookie = req => /(?:^|;\s*)__Host-owner=([0-9a-f]{64})/.exec(req.headers.get("cookie") || "")?.[1];
-const signedIn = async (req, env) => { const c = cookie(req); return !!c && !!await env.DB.prepare("SELECT 1 FROM door WHERE id = ? AND what = 'in' AND at > ?").bind(await hash(c), Date.now() - STAY).first(); };
+export const signedIn = async (req, env) => { const c = cookie(req); return !!c && !!await env.DB.prepare("SELECT 1 FROM door WHERE id = ? AND what = 'in' AND at > ?").bind(await hash(c), Date.now() - STAY).first(); };
 const go = (to, set) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store", ...(set && { "set-cookie": set }) } });
 const cookieIs = (v, age) => `__Host-owner=${v}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
 const ask = said => page("Your numbers", `${said ? `<p class="said" role="status">${said}</p>` : ""}<p>This page is only for the owner of the site.</p><form method="post"><button class="b" name="do" value="send">Email me a sign-in code</button></form>`);
@@ -148,7 +148,7 @@ export async function statsPage(req, env, url) {
 // ---- The page
 const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth" };
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 async function numbers(env, url) {
@@ -167,6 +167,7 @@ async function numbers(env, url) {
   for (const r of path) r.v = r.v.split(">").map(p => NAMES[p]).join(" → ");
   for (const r of [...topic, ...read]) r.v = TOPICS[r.v] || r.v[0].toUpperCase() + r.v.slice(1);
   const table = (title, list, none = "Nothing yet.") => `<h2>${title}</h2>` + (list.length ? `<table class="r">${list.map(r => `<tr><td>${esc(NAMES[r.v] || r.v)}<i style="width:${Math.max(1, r.n / list[0].n * 100).toFixed(1)}%"></i></td><td>${N(r.n)}</td></tr>`).join("")}</table>` : `<p class="q">${none}</p>`);
+  const mail = await env.DB.prepare("SELECT COUNT(*) n FROM cards WHERE up = 0").first("n");
   const months = [...new Set(rows.map(r => r.day.slice(0, 7)))].reverse().slice(0, 36), of = (m, k) => rows.reduce((s, r) => s + (r.k === k && r.day.startsWith(m) ? r.n : 0), 0), end = (m, k) => rows.findLast(r => r.k === k && r.day.startsWith(m))?.n ?? 0;
   const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
 h2{margin:34px 0 8px;font-size:24px}.q{color:#5d584d;font-size:16px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.g a{padding:9px 14px;min-height:24px;border:1.5px solid #d9d1bc;border-radius:99px;color:#1b1a17;text-decoration:none;font-size:16px}.g a[aria-current]{background:#1b1a17;color:#fff;border-color:#1b1a17}
@@ -180,7 +181,7 @@ svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg 
 ${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Where they are", place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Stories opened, by topic", read)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
 <h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
 <h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
-<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
+<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><h2>Postcards</h2><p class="q">${mail ? `${N(mail)} waiting for your yes or no.` : "None waiting."} Nothing shows until you say yes.</p><p><a class="b" href="/desk">Open the postcard desk</a></p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
   return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}`);
 }
 // Bars, one a day; long ranges are grouped by week or month (then a bar is the daily average).
