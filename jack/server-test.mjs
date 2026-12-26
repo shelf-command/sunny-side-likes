@@ -1,5 +1,5 @@
 // Plays the real blackjack code against a small database: the rules, many callers at once, days going by, and double taps.
-import {DatabaseSync} from 'node:sqlite';import {SHIP_SCHEMA,claim} from '../ship.js';import {JACK_SCHEMA,act,deal,jack,natural,shuffled,total} from '../jack.js';import {FIRST,SECOND} from '../ship/engine.js';
+import {DatabaseSync} from 'node:sqlite';import {SHIP_SCHEMA,claim} from '../ship.js';import {JACK_SCHEMA,act,deal,jack,natural,shuffled,stateOf,total} from '../jack.js';import {FIRST,SECOND} from '../ship/engine.js';
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}};
 // ---- rules. 0-12 are one suit, ace to king.
 ok(total([0,12])==21&&total([0,13,26])==13&&total([0,8,9])==20&&total([0,0,9,9])==22&&total([4,5,9])==21,'totals');ok(natural([0,9])&&!natural([6,6,6]),'natural');
@@ -37,4 +37,8 @@ ok(o.broke?.had<=3+15&&o.bank==o.broke.now&&o.bank>=750,'broke '+JSON.stringify(
 D.prepare('UPDATE house SET n=140').run();now+=864e5;ok((await say(K[3],'hello'))[1].bank==140,'left low');D.prepare('UPDATE house SET n=99999').run();now+=864e5;const big=(await say(K[3],'hello'))[1].bank;ok(big>=500&&big<=5000,'overnight '+big);
 const B=(await say(hero,'board'))[1];ok(B.top.length==10&&B.top.every((r,i)=>!i||r.best<=B.top[i-1].best)&&B.wall[0].me,'board');{const f=K.find((x,i)=>nm(i)==B.top[2].name),v=(await say(f,'hello'))[1];ok(v.place==3&&(await say(f,'board'))[1].top[2].me,'place '+v.place)}
 ok(await claim(env,hero)&&(await say(hero,'hello'))[1].name=='VIDEOVILLAIN','villain');
+// states: shown, never a city, hidden on request, and it stays hidden
+{const go=async(key,o,a,cf)=>{const r=new Request('https://x/jack',{method:'POST',body:JSON.stringify({key,do:o,a})});Object.defineProperty(r,'cf',{value:cf});return(await jack(r,env,async()=>'n',now))[1]},oh={country:'US',regionCode:'OH',city:'Troy'};
+ await go(hero,'hello',0,oh);let b=await go(hero,'board');ok(b.st=='OH'&&b.wall[0].st=='OH'&&!JSON.stringify(b).includes('Troy'),'state');b=await go(hero,'state',false,oh);ok(b.hide&&!b.st&&!b.wall[0].st,'hide');await go(hero,'hello',0,oh);b=await go(hero,'board');ok(b.hide&&!b.st,'still hidden');b=await go(hero,'state',true,oh);ok(b.st=='OH'&&!b.hide,'show');
+ await go(hero,'hello',0,{country:'CA',regionCode:'ON'});ok((await go(hero,'board')).st=='Canada','canada');for(const cf of[undefined,{},{country:'XX'},{country:'US'},{country:'T1'}])ok(!stateOf(cf),'odd place')}
 console.log('calls',calls,'top',B.top.map(r=>r.best).join(' '),'broken',B.wall.length);console.log(bad?'PROBLEMS '+bad:'server ok');process.exitCode=bad?1:0

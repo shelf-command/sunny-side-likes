@@ -1,5 +1,5 @@
 // Blackjack with one bank that every caller shares. Play credits only: they can't be bought, sold or cashed in.
-//   POST /jack {"key": the caller's secret code, "do": hello, join, bet, hit, stand, double or board, "a": the bet, "name": only to join}
+//   POST /jack {"key": the caller's secret code, "do": hello, join, bet, hit, stand, double, board or state, "a": the bet, or whether to show the state, "name": only to join}
 // The cards are dealt here, and the dealer's hidden card stays here until the hand is over.
 // Callers are the same made-up handles as in Space Ship of Death: see ship.js.
 import { CODE, dayOf, enroll, hash } from "./ship.js";
@@ -9,7 +9,17 @@ export const JACK_SCHEMA = [
   "CREATE INDEX IF NOT EXISTS jacks_best ON jacks (best)",
   "CREATE TABLE IF NOT EXISTS house (one INTEGER PRIMARY KEY CHECK (one = 1), n INTEGER NOT NULL, day INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS broke (n INTEGER PRIMARY KEY, who INTEGER NOT NULL, day INTEGER NOT NULL, had INTEGER NOT NULL, won INTEGER NOT NULL)",
+  // The state each caller last called from, or the country. Never a city. Hidden and erased if they ask.
+  "CREATE TABLE IF NOT EXISTS jackstates (id INTEGER PRIMARY KEY, st TEXT NOT NULL, hide INTEGER NOT NULL DEFAULT 0)",
 ];
+export const stateOf = cf => {
+  const c = cf?.country;
+  if (c === "US") return /^[A-Z]{2}$/.test(cf.regionCode || "") ? cf.regionCode : "";
+  // Two letters would look like a state (CA is both California and Canada), so other countries are spelled out.
+  if (!/^[A-Z]{2}$/.test(c || "") || c === "XX") return "";
+  const name = c === "GB" ? "UK" : new Intl.DisplayNames("en", { type: "region" }).of(c);
+  return name.length < 12 ? name : "";
+};
 export const STAKE = 100, HANDS = 30, MOST = 100, BANK = 500;
 // The house brings 250 more for each time it was broken in the last week, so a busy table stays a challenge.
 const SIZE = `(SELECT ${BANK} + 250 * MIN(18, COUNT(*)) FROM broke WHERE day > ?1)`;
@@ -48,13 +58,16 @@ const shown = h => h && { p: h.p, d: h.done ? h.d : [h.d[0]], bet: h.bet, x: !!h
 export async function jack(req, env, network, now = Date.now()) {
   const text = await req.text();
   let b; try { b = text.length < 300 && JSON.parse(text); } catch {}
-  if (!b || typeof b.key !== "string" || !CODE.test(b.key) || !["hello", "join", "bet", "hit", "stand", "double", "board"].includes(b.do)) return [400, { error: "bad request" }];
+  if (!b || typeof b.key !== "string" || !CODE.test(b.key) || !["hello", "join", "bet", "hit", "stand", "double", "board", "state"].includes(b.do)) return [400, { error: "bad request" }];
   const db = env.DB, h = await hash(b.key), today = dayOf(now), week = today - 7;
   const find = () => db.prepare("SELECT id, name FROM callers WHERE h = ?").bind(h).first();
   let c = await find();
   if (!c && b.do === "join") { const no = await enroll(req, env, network, b.name, h, today); if (no) return no; c = await find(); }
   if (!c) return [404, { error: "unknown", t: "Nobody here knows that code." }];
-  if (b.do === "board") return [200, await board(db, c.id, today)];
+  const st = stateOf(req.cf), hide = b.do === "state" && b.a === false;
+  if (b.do === "state") await db.prepare("INSERT INTO jackstates VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET st = ?2, hide = ?3").bind(c.id, hide ? "" : st, +hide).run();
+  else if (st && ["hello", "join"].includes(b.do)) await db.prepare("INSERT INTO jackstates (id, st) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET st = ?2 WHERE hide = 0 AND st <> ?2").bind(c.id, st).run();
+  if (b.do === "board" || b.do === "state") return [200, await board(db, c.id, today)];
   // One read for the usual move. A new caller, or the first call of the day, sets the table first.
   const look = async () => (await db.batch([db.prepare("SELECT * FROM jacks WHERE id = ?").bind(c.id), db.prepare("SELECT n, day FROM house")])).map(r => r.results[0]);
   let [p, house] = await look();
@@ -104,8 +117,9 @@ export async function jack(req, env, network, now = Date.now()) {
   return [200, { name: c.name, credits: p.credits, hands: p.hands, best: p.best, place, bank, hand: shown(hand), news, msg, broke, record: record && change > 0 }];
 }
 async function board(db, id, today) {
-  const [top, wall, house] = await db.batch([
-    db.prepare(`SELECT j.id, c.name, j.best FROM jacks j JOIN callers c ON c.id = j.id WHERE j.best > ${STAKE} ORDER BY j.best DESC, j.bestday, j.id LIMIT 10`),
-    db.prepare("SELECT b.who, c.name, b.day, b.had FROM broke b JOIN callers c ON c.id = b.who ORDER BY b.n DESC LIMIT 10"), db.prepare("SELECT n FROM house")]);
-  return { top: top.results.map(r => ({ name: r.name, best: r.best, me: r.id === id })), wall: wall.results.map(r => ({ name: r.name, ago: today - r.day, had: r.had, me: r.who === id })), bank: house.results[0]?.n ?? BANK };
+  const [top, wall, house, own] = await db.batch([
+    db.prepare(`SELECT j.id, c.name, s.st, j.best FROM jacks j JOIN callers c ON c.id = j.id LEFT JOIN jackstates s ON s.id = j.id WHERE j.best > ${STAKE} ORDER BY j.best DESC, j.bestday, j.id LIMIT 10`),
+    db.prepare("SELECT b.who, c.name, s.st, b.day, b.had FROM broke b JOIN callers c ON c.id = b.who LEFT JOIN jackstates s ON s.id = b.who ORDER BY b.n DESC LIMIT 10"), db.prepare("SELECT n FROM house"),
+    db.prepare("SELECT st, hide FROM jackstates WHERE id = ?").bind(id)]);
+  return { st: own.results[0]?.st || "", hide: !!own.results[0]?.hide, top: top.results.map(r => ({ name: r.name, st: r.st || "", best: r.best, me: r.id === id })), wall: wall.results.map(r => ({ name: r.name, st: r.st || "", ago: today - r.day, had: r.had, me: r.who === id })), bank: house.results[0]?.n ?? BANK };
 }
