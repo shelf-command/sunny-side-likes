@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Tomb of King Tut: And Now, Good News BBS</title><meta name="description" content="A spooky bulletin board adventure in text art. Explore a shared tomb, gather treasure, mind the spirits and find King Tut."><link rel="canonical" href="https://andnowgoodnews.com/tomb"><meta property="og:title" content="The Tomb of King Tut"><meta property="og:description" content="A spooky adventure drawn in letters. Gather treasure, mind the spirits, and find the boy king before somebody else does."><meta property="og:url" content="https://andnowgoodnews.com/tomb"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#14122b;--ink:#efe3c8;--acc:#ffcf5a;--wall:#c9a36a;--far:#7f6640;--eye:#ff6b4a}
+body.l0{--bg:#2a1d10;--ink:#f7e8cb}body.l1{--bg:#0c2a33;--ink:#dff3ee;--wall:#5fb7b0;--far:#37737a}body.l2{--bg:#1c0f2a;--ink:#ecdff7;--wall:#9a76c4;--far:#5b4379}body.king{--bg:#3a2a05;--ink:#fff1c9;--wall:#ffcf5a;--far:#b98a22}body.out{--bg:#2a2a30;--ink:#ececf2}body.foe{--bg:#0b070d;--ink:#efe3c8;--wall:#cdbf9f}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:min(calc((100vw - 18px)/20.7),23px)/1.3 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;overflow-x:clip}
+main{width:34ch;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 0 24px}
+h1{font:inherit;font-weight:700;margin:0;color:var(--acc)}h1:focus{outline:0}p{margin:9px 0 0;overflow-wrap:break-word}
+.row{display:flex;justify-content:space-between}.a{color:var(--acc)}.b{font-weight:700}
+pre{margin:9px 0 0;font:inherit;line-height:1.12;overflow:clip}
+.say{margin-top:10px;padding:8px 1ch;border:2px dashed var(--acc)}
+button{display:block;width:100%;min-height:50px;margin:9px 0 0;padding:9px 1ch;font:inherit;font-weight:700;text-align:left;color:var(--bg);background:var(--ink);border:0;border-radius:0;cursor:pointer;touch-action:manipulation}
+button.q{background:transparent;color:var(--ink);border:2px solid var(--ink);font-weight:400}button.hot{background:var(--acc);color:#1c1405}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{font-size:1.35em;font-weight:700;color:var(--acc);user-select:all;-webkit-user-select:all;white-space:nowrap}.wait{opacity:.6}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:9px}.pad button{margin:0;text-align:center;padding:4px 0}.pad button:disabled{background:transparent;color:var(--ink);opacity:.38;border:2px dotted var(--ink);font-weight:400;cursor:default}
+input{width:100%;min-height:50px;margin-top:9px;padding:6px 1ch;font:inherit;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:0;text-transform:uppercase}
+main:has(.pad){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}main:has(.pad)>*{flex:none}
+.pad{position:sticky;bottom:0;margin-top:auto;padding:9px 0 calc(9px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px dotted var(--ink)}
+pre.art{color:var(--wall);line-height:1.1;font-weight:700}pre .g{color:var(--acc)}pre .f{color:var(--far)}pre .e{color:var(--eye)}pre .i{color:var(--ink)}pre .b{color:#6fb4ff}
+@keyframes glow{0%,100%{opacity:1}45%{opacity:.86}60%{opacity:.97}75%{opacity:.8}}@keyframes blink{0%,91%,100%{opacity:1}94%,97%{opacity:0}}@keyframes star{50%{opacity:.25}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.lit{animation:glow 2.6s infinite}.dim{animation:glow 1.3s infinite;filter:brightness(.62)}.dark{filter:brightness(.34)}pre .e{animation:blink 5s infinite}pre .s{color:#fff;animation:star 3s infinite}pre .s.t{animation-delay:-1.4s}.rise{animation:rise 1.1s}
+.whisper{font-style:italic;opacity:.85}.boom{text-align:center;font-weight:700;color:var(--acc);font-size:1.2em;padding:14px 0;animation:hit .7s steps(2)}@keyframes hit{0%,50%{transform:translateX(-5px)}25%,75%{transform:translateX(5px)}}.torch{white-space:nowrap}h2{font:inherit;font-weight:700;color:var(--acc);margin:16px 0 0}
+@media(prefers-reduced-motion:reduce){pre,pre *,.boom,.rise{animation:none!important}}
+</style></head><body><main id="m"><h1>The Tomb of King Tut</h1><p>Dialing... If nothing happens, this game needs JavaScript turned on.</p><p><a style="color:inherit" href="/bbs">Back to the BBS</a></p></main>
+<script>
+{
+/*WORDS*/
+const API='https://go.andnowgoodnews.com/tomb',m=document.getElementById('m');
+let R=null,S=null,me=null,msg=null,keys={},busy=false,code='';
+// One call-back code and one handle for every shared game.
+try{code=localStorage.getItem('ship-code')||''}catch{}
+const AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>AZ[b%32]).join(''),shown=c=>c.match(/.{4}/g).join('-'),N=n=>n.toLocaleString('en-US'),pick=L=>L[Math.random()*L.length|0],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ART={
+night:String.raw`
+  *       .         .-.       *
+      .        *   (   )   .
+  .        /\       '-'
+     *    /  \              *
+         /_|__\       /\
+   .    /___|__\     /  \    .
+       /_|___|__\   /_|__\
+      /___|___|__\ /___|__\
+     /_|___|_____|X__|___|_\
+ ~~~~~~~~~~~~| |~~~~~~~~~~~~~~~~~
+   ~    ~   /   \     ~      ~
+  ~        /     \  ~     ~    `,
+door:String.raw`
+   ___________________________
+  /___________________________\
+  |  <o>  ~~~  (_)  ~~~  <o>  |
+  |____.-----------------.____|
+  | /\ |#|             |#| /\ |
+  | || |#|             |#| || |
+  | \/ |#|    o   o    |#| \/ |
+  | /\ |#|             |#| /\ |
+  | || |#|             |#| || |
+  | \/ |#|             |#| \/ |
+  |____|#|_____________|#|____|
+ /_____/                 \_____\
+/_____/                   \_____\ `,
+ba:String.raw`
+              .---.
+             /  _  \
+            |  o o  |
+             \  -  /
+     ___.-----'---'-----.___
+  .-' / / / \       / \ \ \ '-.
+ /  / / / /  \ \ | / /  \ \ \ \  \
+ '-/_/_/_/ .  \ \|/ /  . \_\_\_\-'
+        '-.    \ | /    .-'
+           '-.  '-'  .-'
+              |_| |_|
+             /|\   /|\ `,
+mummy:String.raw`
+             ._______.
+            /=/=\==\==\
+           |==(o)=(o)==|
+           |=\====/===/|
+            \==/===\==/
+        .----\=/=\=/----.
+       /==/==|==/==|==\==\
+      |==/|==|\====|==|\==|
+      |=| |===\==/=|  |=|
+      |=|  |==/=\==|  |=|
+     /__|  |=/===\=|  |__\
+           |==| |==|
+           |=/| |\=|
+           |==| |==|    ~~~
+     ~~~~ [___] [___] ~~ `,
+scarabs:String.raw`
+   \_/         \_/         \_/ 
+ --(|)--     --(|)--     --(|)-- 
+  /(|)\       /(|)\       /(|)\ 
+         \_/         \_/ 
+       --(|)--     --(|)-- 
+        /(|)\       /(|)\ 
+   \_/         \_/         \_/ 
+ --(|)--     --(|)--     --(|)-- 
+  /(|)\       /(|)\       /(|)\ 
+         \_/         \_/ 
+       --(|)--     --(|)-- 
+        /(|)\       /(|)\ `,
+shabti:String.raw`
+     .-.       .-.       .-.
+    /===\     /===\     /===\
+   | o o |   | o o |   | o o |
+    \ - /     \ - /     \ - /
+   .-'V'-.   .-'V'-.   .-'V'-.
+   | \X/ |   | \X/ |   | \X/ |
+   |  |  |   |  |  |   |  |  |
+    \===/     \===/     \===/
+     |=|       |=|       |=|
+     |=|       |=|       |=|
+     '-'       '-'       '-'  `,
+shadow:String.raw`
+              . : : .
+           . : : : : : .
+          : : : : : : : :
+          : :  o  :  o  : :
+          : : : : : : : : :
+        .  ' : : : : : : '  .
+      : : : : : : : : : : : : :
+     : : : : : : : : : : : : : :
+    : :  ' : : : : : : : : '  : :
+    :      : : : : : : : :      :
+    '     : : : : : : : : :     '
+        ' : : : '   ' : : : ' `,
+apep:String.raw`
+              .-------.
+            .'  _   _  '.
+           /   (o) (o)   \
+           |      "      |
+            \  \_____/  /
+             '._V_|_V_.'
+          ___.-'  Y  '-.___
+      .-''  / _ _ _ _ _ \  ''-.
+    .' /\  |  _ _ _ _ _  |  /\ '.
+   /  /  \  \ _ _ _ _ _ /  /  \  \
+   \  \  /   '---------'   \  /  /
+    '. '' .-.  .-.  .-.  .-.''  .'
+      '-./   \/   \/   \/   \.-' `,
+ammit:String.raw`
+     .{{{{{{.
+   .{{{{{{{{{'.___.----._____
+  {{{{{{{   (o)              ''.
+  {{{{{{{       __________  o  )
+  {{{{{{{    .-'V V V V V V'--'
+  {{{{{{{    '-.^_^_^_^_^_^_.-.
+  '{{{{{{{'._______________.-'
+   /'{{{{{{'         \
+  |   '{{'            '-------.
+  |   |    .--------.          \
+  |   |   /          \    |    |
+  |   |  |            |   |    |
+ (_uu_)               (___(____) `,
+sphinx:String.raw`
+             .-------.
+            /=/=====\=\
+           |=|       |=|
+           |=| o   o |=|
+          |==|   7   |==|
+          |===\ '-' /===|
+          |====|   |====|
+        .-'====|   |====''-----.
+       /       '---'            '.
+      /  |       |    .-----.     \
+     |   |       |   /       \    |
+  .--'---|.------'--|---------'---'
+ (__|_|__(__|_|_____)____________) `,
+anubis:String.raw`
+         |\             /|
+         | \           / |
+         |  \_________/  |
+         |   |       |   |
+          \   \     /   /
+           \ <o>   <o> /
+            \  \   /  /
+        .===='. \ / .'====.
+       /=====/ '.o.' \=====\
+      |=====|    |    |=====|
+      |==_________|_________==|
+         |        |        |
+       \___/      |      \_^_/ `,
+king:String.raw`
+           .-"""""""""-.
+         .'=====(@)====='.
+        /=====.-----.=====\
+       /====/         \====\
+      |====|  __   __  |====|
+      |====|  <o> <o>  |====|
+      |====|     7     |====|
+      |====|   \___/   |====|
+       \====\         /====/
+       /====='-.___.-'=====\
+      /=======| ||| |=======\
+     /========| ||| |========\
+    /_________| ||| |_________\
+              '-----'          `};
+// Colors for a drawing: eyes glow and blink, gold is gold, stars twinkle.
+function draw(name,cls=''){const e=el('pre','art '+cls);e.setAttribute('aria-hidden','true');const dots={night:/[*.]/,king:/=/}[name];
+  ART[name].slice(1).split('\n').forEach((l,y)=>{[...l].forEach((c,x)=>{let k='';if(name=='night')k=y<6&&'*.'.includes(c)&&(x<8||x>21||y<2)?'s'+(x%2?' t':''):y<3&&x>18&&x<25?'i':c=='X'?'':y>8&&'~'.includes(c)?'f':'';else if(name=='king')k=c=='='?'b':/[<o>]/.test(c)?'i':'';else if(name=='door')k=c=='o'?'e':'';else k=c=='o'?(name=='sphinx'?'i':'e'):name=='anubis'&&c=='='?'g':'';if(name=='night'&&c=='X')c='/';put(e,c,k)});e.append('\n')});return e}
+let run=null;const put=(e,c,k)=>{if(run&&run.parentNode==e&&e.lastChild==run&&run.className==k)run.textContent+=c;else if(k){run=document.createElement('span');run.className=k;run.textContent=c;e.append(run)}else{run=null;e.append(c)}};
+// Every move goes to the tomb's own computer, which tells us only what this caller could see.
+async function call(cmd,a,next,extra){if(busy)return;busy=true;const slow=setTimeout(()=>m.classList.add('wait'),350);let o,ok=false;
+  try{const q=await fetch(API,{method:'POST',body:JSON.stringify({key:code,do:cmd,a,...extra}),signal:AbortSignal.timeout?.(12000)});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
+  clearTimeout(slow);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);if(cmd=='board'||cmd=='state')return next(o);
+  R=o;S=o.S;me=S.me;msg=o.msg?.t||o.msg?.go?o.msg:null;if(o.msg?.won)return found(o);if(o.moved=='new'&&extra)return welcome();next(o)}
+function trouble(o,cmd,a,next,extra){page('LINE TROUBLE','out');say(o.t||'Something went wrong on our end.');if(o.error=='unknown')return code='',void btn('START OVER',intro);if(o.error=='taken'||o.error=='name')return btn('PICK ANOTHER NAME',handle);btn('REDIAL',()=>call(S?'hello':cmd,S?0:a,S?where:next,S?0:extra),'hot');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;m.append(e);return e},say=(x,c)=>el('p',c,x);
+const btn=(x,f,c,k)=>{const b=el('button',c||'',x);b.onclick=f;if(k)keys[k]=f;return b};
+const row=(a,b,c)=>{const d=el('div','row '+(c||''));d.append(Object.assign(document.createElement('span'),{textContent:a}),Object.assign(document.createElement('span'),{textContent:b}));return d};
+function page(t,cls){m.textContent='';keys={};document.body.className=cls||'';const h=el('h1','',t);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0)}
+function told(){if(!msg)return;const x=msg;msg=null;if(x.art)draw(x.art);if(x.go)el('div','boom',x.go);if(x.t)say(x.t,'say').setAttribute('role','status')}
+const other=(L,w)=>{let x;do x=pick(L);while(x==w);return x};let w1=pick(FIRST),w2=pick(SECOND);
+function intro(){page('AND NOW, GOOD NEWS BBS');draw('night').classList.add('rise');say('THE TOMB OF KING TUT','a b');say('The boy king has slept here for more than 3,000 years. The door was sealed. It isn\'t now.');btn('[E] ENTER',()=>code?call('hello',0,gone):handle(),'hot','e');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+function handle(){page('WHO GOES THERE?');draw('door');say('Your handle, for all to see. The top 10 shows your state, too:');say(w1+' '+w2,'big');btn('CHANGE FIRST WORD',()=>{w1=other(FIRST,w1);handle()},'q');btn('CHANGE SECOND WORD',()=>{w2=other(SECOND,w2);handle()},'q');btn('THAT\'S ME',()=>{code=newCode();call('join',0,camp,{name:w1+' '+w2})},'hot');btn('I HAVE A CALL-BACK CODE',recall,'q');btn('BACK',intro,'q')}
+const keep=()=>{try{localStorage.setItem('ship-code',code);return localStorage.getItem('ship-code')==code}catch{return false}};
+function welcome(){const k=keep();page('WELCOME, '+me.name);say('No email, no password, no sign-up.');codeBox(k);btn('CONTINUE',()=>how(true),'hot')}
+function codeBox(k=true){say(k?'This phone will remember you. To play from another phone, or if this one forgets, use your call-back code:':'This browser will not remember you, so write down your call-back code:');say(shown(code),'big');say('It works in all our shared games. Keep it to yourself. Anyone with it can play as you.');const b=btn('COPY THE CODE',async()=>{try{await navigator.clipboard.writeText(shown(code));b.textContent='COPIED'}catch{b.textContent='PRESS AND HOLD THE CODE'}},'q')}
+function mine(){page('YOUR CALL-BACK CODE');row('Your handle:',me.name);codeBox();btn('BACK',camp)}
+function recall(){page('CALL-BACK CODE');if(msg)told();say('Type the 12 letters and numbers.');const i=el('input');i.maxLength=16;i.autocomplete='off';i.autocapitalize='characters';i.spellcheck=false;i.placeholder='XXXX-XXXX-XXXX';i.setAttribute('aria-label','Call-back code');
+  const f=()=>{const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){msg={t:'That code should be 12 letters and numbers.'};return recall()}code=c;call('hello',0,()=>{keep();gone()})};btn('CALL BACK',f,'hot');btn('BACK',handle,'q');i.onkeydown=e=>{if(e.key=='Enter')f()}}
+const where=()=>me.in?S.foe?spirit():room():camp();
+// What happened since the last call.
+function gone(o){keep();if(!me.notes.length&&o?.moved!='again')return where();page('WHILE YOU WERE GONE','out');if(o?.moved=='again')say('You were away a long time, so you have a fresh tent outside.');for(const t of me.notes)say(t,'say');btn('CONTINUE',()=>call('seen',0,where),'hot','c')}
+const bar=()=>{const n=Math.min(10,Math.ceil(me.torch/6));return'#'.repeat(n)+'.'.repeat(10-n)};
+const status=()=>{row('Moves '+me.moves,'Treasure '+N(me.worth),'b');row('Torch ['+bar()+']',me.torch?me.torch+' steps':'OUT','torch')};
+function camp(){page('YOUR CAMP');draw('night');told();row('Day '+S.day+' of this tomb','Moves '+me.moves,'b');row('Your best haul:',R.best?N(R.best)+' gold':'none yet');if(S.mate)row('Partner:',S.mate.name+(S.mate.robot?' (robot)':''));
+  if(me.barred)say('Somebody rolled you out of the tomb today. The door will open for you again tomorrow.','say');else if(me.moves<1)say('You are out of moves. Call back tomorrow.','say');else btn('[E] ENTER THE TOMB',()=>call('enter',0,creep),'hot','e');offers(camp);
+  btn('[T] TOP 10 HAULS',()=>call('board',0,top),'','t');btn('[K] WHO FOUND THE KING',()=>call('board',0,kings),'','k');btn('[N] THE NEWS',()=>paper(camp),'q','n');btn('[W] WHO IS AT THE TOMB',()=>crowd(camp),'q','w');btn('[H] HOW TO PLAY',()=>how(),'q','h');btn('[B] MY CALL-BACK CODE',mine,'q','b');btn('[G] GOODBYE: HANG UP',bye,'','g')}
+function offers(back){for(const o of me.offers){say(o.name+' wants to team up. You would split everything.','say');btn('TEAM UP WITH '+o.name,()=>call('answer',{who:o.id,yes:true},back),'hot');btn('NO THANKS',()=>call('answer',{who:o.id,yes:false},back),'q')}}
+function creep(){if(msg?.bad)return camp();const t=msg?.t;msg=null;page('THE DOOR OPENS','foe');draw('door','rise');say(t||'');say(pick(['Something in there just stopped moving.','Your torch leans toward the dark, as if something breathed in.','The air smells of dust, honey and very old secrets.','Far below, a door closes.']),'whisper');btn('[S] STEP INSIDE',where,'hot','s')}
+// The view down a room: doors, stairs, writing on the walls, treasure, and whoever is there.
+const GLYPH=['<o>','~~~','(_)','/^\\','_|_','\\o/','=|=','(@)','>+<','{_}',':::','|~|'];
+function look(c){const W=34,g=Array.from({length:13},()=>Array.from({length:W},()=>[' ','']));const p=(y,x,t,k='')=>[...t].forEach((ch,i)=>{if(ch!='`'&&g[y]?.[x+i])g[y][x+i]=[ch,k]}),seed=c.id*7+c.n.length;
+  for(let i=0;i<3;i++){p(i,i*2,'\\');p(i,W-1-i*2,'/');p(12-i,i*2,'/');p(12-i,W-1-i*2,'\\')}p(2,6,'_'.repeat(22));for(let y=3;y<10;y++){p(y,5,'|');p(y,28,'|')}p(9,6,'_'.repeat(22));
+  const has=d=>c.out.includes(d),G=i=>GLYPH[(seed*5+i*7)%GLYPH.length];for(const[y,x,i]of[[4,7,0],[4,24,1],[6,7,2],[6,24,3]])p(y,x,G(i),'f');if(!has('N')){p(4,15,G(4),'f');p(6,12,G(5)+' '+G(6)+' '+G(7).slice(0,2),'f')}
+  if(has('N')){const k=c.wall=='N'?'g':'';p(4,12,'.--------.',k);for(let y=5;y<10;y++)p(y,12,'|        |',k);if(seed%3==0&&!me.gold.length||seed%4==1)p(6,15,'o  o','e');if(c.wall=='N')p(7,14,'<(@)>','g')}
+  if(has('W')){const k=c.wall=='W'?'g':'';p(4,1,'.-.',k);for(let y=5;y<10;y++)p(y,1,'| |',k);p(7,2,k?'@':'<',k||'i')}if(has('E')){const k=c.wall=='E'?'g':'';p(4,30,'.-.',k);for(let y=5;y<10;y++)p(y,30,'| |',k);p(7,31,k?'@':'>',k||'i')}
+  if(has('S'))p(12,13,c.wall=='S'?'\\ <(@)> /':'\\  v v  /',c.wall=='S'?'g':'i');if(has('D')){p(10,6,'.______.');p(11,5,'/=_=_=_/','f')}if(has('U'))['   _|',' _|  ','|    '].forEach((t,i)=>p(7+i,6,t.replace(/ /g,'`'),'i'));
+  if(c.k=='sphinx')[' .---. ','/=o_o=\\','|=\\_/=|','/|___|\\'].forEach((t,i)=>p(7+i,13,t,'i'));if(c.k=='judge')['   |   ',' __|__ ','|  |  |','V  |  ^',' __|__ '].forEach((t,i)=>p(6+i,13,t,'g'));if(c.k=='king')[' .-----------. ','/=(o)=<|||>==\\','\\============/'].forEach((t,i)=>p(9+i,10,t,'g'));if(c.k=='door'){p(1,12,'\\  |  |  /','g');p(3,13,'\\ | | /','g')}
+  c.who.slice(0,3).forEach((q,i)=>{const x=23-i*4;q.asleep?p(11,x-1,'z_o-=','i'):[' o ','/|\\','/ \\'].forEach((t,j)=>p(9+j,x,t.replace(/ /g,'`'),q.mate?'g':'i'))});if(me.torch>0)c.loot.slice(0,6).forEach((t,i)=>p(...(c.k?[[11,6],[11,27],[10,7],[10,26],[12,8],[12,25]][i]:[10+(i%2),10+i*2]),t.v?'$':t.id=='eye'?'@':'*','g'));return g}
+function room(){const c=S.room;page(c.n.toUpperCase(),c.k=='king'?'king':'l'+c.l);status();const e=el('pre','art '+(me.torch>25?'lit':me.torch?'dim':'dark'));e.setAttribute('aria-hidden','true');for(const l of look(c)){for(const[ch,k]of l)put(e,ch,k);e.append('\n')}
+  told();if(S.foe)return btn('LOOK UP',spirit,'hot');say(c.s);if(c.hollow)say('You knock on a wall. It sounds hollow. If only you could see what the gods see...','a');if(c.wall)say('The Eye of Horus shows you a golden door that was not there before.','a b');if(c.print)say('Fresh footprints lead '+({N:'north',S:'south',E:'east',W:'west',U:'up the stairs',D:'down the stairs'})[c.print]+'.','whisper');if(c.dark)say('Something glints on the floor, but it is too dark to find it.','whisper');
+  if(c.k=='king')btn('[O] OPEN THE COFFIN',()=>call('open',0,where),'hot','o');if(c.k=='sphinx')me.riddle?say('The sphinx has closed its eyes until tomorrow.','whisper'):btn('ASK FOR A RIDDLE',()=>call('riddle',0,ask),'hot','r');if(c.k=='judge'&&!me.weighed)btn('PUT YOUR HEART ON THE SCALE',()=>call('weigh',0,room),me.sins?'q':'hot');if(c.k=='door')btn(me.worth?`[O] CARRY OUT ${N(me.worth)} GOLD`:'[O] GO OUTSIDE',()=>call('out',0,hauled),me.worth?'hot':'q','o');
+  for(const t of c.loot)btn(`TAKE ${t.n.toUpperCase()}${t.v?`: ${t.v}`:''}`,()=>call('take',t.id,room),'',m.querySelector('.tk')?0:'t').classList.add('tk');
+  for(const q of c.who){say(q.mate?`${q.name}, your partner, is here.`:q.robot?`${q.name} (a robot) is poking around.`:`${q.name} is asleep here.`,'a b');if(!q.mate&&!q.taken&&!S.mate)btn('OFFER TO TEAM UP',()=>call('offer',q.id,room),'q');if(!q.mate&&me.moves>0)for(const t of [...new Set(me.bag.filter(t=>/^(sand|scarab|wrap)$/.test(t.id)).map(t=>t.id))])btn('USE '+me.bag.find(b=>b.id==t).n.toUpperCase(),()=>call('cast',{who:q.id,with:t},room),'q')}offers(room);
+  if(me.moves<1)say('You are out of moves. You will sleep right here tonight.','say');else if(me.moves<=8)say(`Only ${me.moves} moves left today. Is this a good place to sleep?`,'say');
+  const pad=el('div','pad'),P=(x,f,k,on=true,l)=>{const b=btn(x,f,'',on?k:0);b.disabled=!on;if(l)b.setAttribute('aria-label',l);pad.append(b)},go=d=>()=>call('go',d,step),can=d=>c.out.includes(d)&&me.moves>0;
+  P('UP',go('U'),'u',can('U'));P('NORTH',go('N'),'n',can('N'));P('MAP',()=>map(c.l),'m');P('WEST',go('W'),'w',can('W'));P('MENU',menu,'q');P('EAST',go('E'),'e',can('E'));P('DOWN',go('D'),'d',can('D'));P('SOUTH',go('S'),'s',can('S'));P('BAG '+me.bag.length,bag,'i')}
+const step=()=>S.foe?spirit():room();
+function spirit(){const F=S.foe;msg=null;page(F.n,'foe');draw(F.k,'rise');say(F.t);F.c.forEach((c,i)=>{const b=btn(`[${i+1}] ${c.n}`,()=>call('face',i,room),i?'':'hot',c.off?0:String(i+1));if(c.off){b.disabled=true;b.style.opacity=.45;b.textContent+=' (none)'}});row('Torch ['+bar()+']','Treasure '+N(me.worth)).style.marginTop='12px'}
+function ask(){if(!S.ask)return room();page('THE SPHINX SPEAKS','l1');draw('sphinx');say('"'+S.ask.q+'"','b');S.ask.o.forEach((o,i)=>btn(`[${i+1}] ${o}`,()=>call('reply',i,room),'',String(i+1)));say('Answer well and it will tell you a secret. Answer badly and it will blow sand in your face.','whisper');btn('NOT NOW',room,'q')}
+function menu(){page('TOMB MENU','l'+S.room.l);status();if(S.mate){row('Partner:',S.mate.name);row('Last seen:',S.mate.where)}btn('BACK TO THE TOMB',room,'hot','q');btn('[C] CLUES',clues,'','c');btn('[N] THE NEWS',()=>paper(menu),'q','n');btn('[W] WHO IS AT THE TOMB',()=>crowd(menu),'q','w');btn('[H] HOW TO PLAY',()=>how(0,menu),'q','h');if(S.mate)btn('PART WAYS WITH '+S.mate.name,()=>call('split',0,room),'q');btn('[G] GOODBYE: HANG UP',bye,'','g')}
+function clues(){page('YOUR CLUES','l'+S.room.l);if(!me.clues.length)say('None yet. The sphinx knows things. So do hungry spirits.');for(const c of me.clues)say(c,'say');btn('BACK',menu)}
+function bag(){page('YOUR BAG','l'+S.room.l);status();say('MAGIC THINGS: '+me.bag.length+' OF 4','a b');if(!me.bag.length)say('None yet.');for(const t of me.bag){say(`${t.n}: ${t.s}`);btn('LEAVE IT HERE',()=>call('leave',t.id,bag),'q')}told();say('TREASURE','a b');if(!me.gold.length)say('None yet.');for(const g of me.gold)row(g.n,g.v);if(me.gold.length)say('It counts only when you carry it out the door.','whisper');btn('BACK TO THE TOMB',room,'hot','i');keys.q=room}
+function map(l){page('MAP: '+['UPPER HALLS','PAINTED HALLS','THE DEEP'][l],'l'+l);const L=S.map.filter(c=>c.l==l),A=[];for(let y=0;y<5;y++){let a='',b='';for(let x=0;x<5;x++){const c=L.find(c=>c.x==x&&c.y==y),e=L.find(c=>c.x==x+1&&c.y==y),s=L.find(c=>c.x==x&&c.y==y+1);a+=(c?c.id==S.room.id?'(YOU)':S.mate?.room==c.id?'(PAL)':c.k=='door'?'[OUT]':c.k=='king'?'[TUT]':c.k=='sphinx'?'[SPH]':c.k=='judge'?'[ANU]':c.out.includes('D')?'[ v ]':c.out.includes('U')?'[ ^ ]':'[   ]':'     ')+(c?.out.includes('E')||e?.out.includes('W')?'--':'  ');b+=(c?.out.includes('S')||s?.out.includes('N')?'  |  ':'     ')+'  '}A.push(a.slice(0,33));if(y<4)A.push(b.slice(0,33))}el('pre','',A.join('\n')).setAttribute('role','img');m.lastChild.setAttribute('aria-label','Map of the rooms you have seen');
+  say(L.length?'v stairs down, ^ stairs up. Lines with no room are ways you have not tried.':'You have not been here yet.');say(`${S.map.length} of ${S.rooms} rooms so far.`);btn('BACK TO THE TOMB',room,'hot','m');keys.q=room;for(let i=0;i<3;i++)if(i!=l)btn(['UPPER HALLS','PAINTED HALLS','THE DEEP'][i],()=>map(i),'q')}
+const ago=n=>n<1?'today':n==1?'yesterday':n+' days ago',who=r=>r.name+(r.st?', '+r.st:'');
+function paper(back){page('THE NEWS',me.in?'l'+S.room.l:'');if(!S.news.length)say('All quiet. Too quiet.');let d=-1;for(const n of S.news){if(n.ago!=d)say(ago(d=n.ago).toUpperCase(),'a b');say(n.t)}btn('BACK',back)}
+function crowd(back){page('WHO IS AT THE TOMB',me.in?'l'+S.room.l:'');for(const q of S.who)row(q.name+(q.me?' (you)':q.mate?' (partner)':q.robot?' (robot)':''),q.in?'inside':'outside',q.me?'a b':'');say('Up to 12 can be here at once. Robots fill in when it is quiet and leave when callers come. They are always marked.','whisper');btn('BACK',back)}
+const list=(L,f)=>{for(const r of L){const d=row(...f(r),r.me?'a b':'');if(r.me)d.setAttribute('aria-current','true')}};
+function top(o){page('TOP 10 HAULS');say('The most gold anyone has carried out at one time.');if(!o.top.length)say('Nobody yet. Bring out anything at all and the top spot is yours.','say');else el('p').style.borderTop='2px dotted';list(o.top,r=>[`${String(o.top.indexOf(r)+1).padStart(2)}. ${who(r)}`,N(r.best)]);if(o.place>10)say(`You are #${o.place} with ${N(o.best)}.`);if(o.hide)say('Your state is hidden.');else if(o.st)say(`You are listed as calling from ${o.st}. Only the state shows, never the city.`);btn('BACK',camp);if(o.hide||o.st)btn(o.hide?'SHOW MY STATE':'HIDE MY STATE',()=>call('state',o.hide,top),'q')}
+function kings(o){page('WHO FOUND THE KING');draw('king');if(!o.kings.length)say('Nobody yet. He is still waiting.','say');for(const r of o.kings)say(`${who(r)}${r.mate?' with '+r.mate:''}, ${ago(r.ago)}. The tomb held out ${r.days} day${r.days==1?'':'s'}.`,r.me?'a b':'');btn('BACK',camp)}
+function hauled(o){if(msg?.haul&&o.record){msg.go='YOUR BEST HAUL!'}camp()}
+function found(o){const x=o.msg;keep();page('YOU FOUND KING TUT!','king');draw('king','rise');el('div','boom','THE BOY KING!');say('The coffin lid slides back. A golden face looks up at you, calm as the day it was made. For a moment, every torch in the tomb burns bright.');say(`You carry out ${N(x.haul)} gold${x.mate?', your half of the treasure':''}. Your name goes on the wall forever.`,'a b');if(o.record)say('It is your best haul ever!','a b');say('Then the floor trembles. The sands are shifting. By the time you reach daylight, the tomb is all new, and he is hidden again.');say('In real life, Howard Carter\'s team found him in November 1922. Tut was about 19 when he died.','whisper');msg=null;btn('CONTINUE',camp,'hot','c')}
+function how(first,back=camp){page('HOW TO PLAY',me?.in?'l'+S.room.l:'');for(const t of ['1. Explore, gather treasure and find King Tut. He is somewhere in the Deep, behind a hidden door.','2. Only the Eye of Horus shows that door. There are two in the tomb. The sphinx and grateful spirits give clues.','3. Treasure counts only when you carry it out the front door. One more room, or leave while you can?','4. You get 40 moves a day. Each step or curse uses one. Picking things up is free.','5. Watch your torch. When it burns low, spirits get bolder. Jars of oil brighten it, and it is fresh each time you go in.','6. You stay in the tomb after you hang up. Pick a quiet place to sleep.'])say(t);if(first)btn('TO MY CAMP',camp,'hot');
+  say('OTHER CALLERS','a b');for(const t of ['Offer to team up. Partners share their maps and stand up to spirits better, but split everything they carry out.','Or use what you have found on them:','Sandstorm scroll: they lose 8 moves. A feather of Maat stops it.','Scarab curse: half the moves on their next day. A blue lotus stops it.','Mummy\'s bandage: out of the tomb until tomorrow, and they drop half their treasure. A golden ankh stops it.','Be careful. Curses make your heart heavy, and Anubis and Ammit can tell.'])say(t);
+  say('WHEN HE IS FOUND','a b');say('Whoever opens the coffin gets the golden mask, worth 500. Everybody else gets out with what they are carrying. Then the sands shift, and the tomb is brand new for everyone.');say('A new day starts at midnight, Eastern time. After 14 days away, your things go back to the tomb.');btn('BACK',back)}
+function bye(){page('GOODBYE, '+me.name,'out');if(me.in){say(`You roll out your blanket in the ${S.room.n.replace(/^The /,'')}.`);say(S.room.out.length==1?'Only one way in. Good choice.':`There are ${S.room.out.length} ways in. Sleep lightly.`);if(me.worth)say(`You have ${N(me.worth)} gold in your bag. It isn't yours until you carry it out.`)}else say('You sleep in your tent, under the stars.');if(me.moves)say(`You still have ${me.moves} moves today if you come back.`);say(pick(['Something is walking around in there. It isn\'t in a hurry.','You blow out the lamp. A moment later, somebody lights it again.','Far below, a boy laughs.']),'whisper a');el('pre','','\n+++\nATH\nNO CARRIER');btn('[C] CALL BACK NOW',()=>call('hello',0,gone),'q','c');btn('BACK TO THE BBS',()=>location.href='/bbs')}
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const f=keys[({ArrowUp:'n',ArrowDown:'s',ArrowLeft:'w',ArrowRight:'e'})[e.key]||e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+intro();
+}</script><script src="count.js" defer></script><script>addEventListener('load',()=>window.count?.({a:'tomb'}))</script></body></html>

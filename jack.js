@@ -53,6 +53,13 @@ export function act(h, what) {
   return what === "hit" && total(h.p) < 21 ? h : finish(h);
 }
 
+// The state shown beside a handle, here and in the tomb: refreshed when somebody calls, erased when they hide it.
+export async function keepState(db, id, cf, b) {
+  const st = stateOf(cf), hide = b.do === "state" && b.a === false;
+  if (b.do === "state") await db.prepare("INSERT INTO jackstates VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET st = ?2, hide = ?3").bind(id, hide ? "" : st, +hide).run();
+  else if (st && ["hello", "join"].includes(b.do)) await db.prepare("INSERT INTO jackstates (id, st) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET st = ?2 WHERE hide = 0 AND st <> ?2").bind(id, st).run();
+}
+
 // ---- The table
 const shown = h => h && { p: h.p, d: h.done ? h.d : [h.d[0]], bet: h.bet, x: !!h.x, mine: total(h.p), theirs: total(h.done ? h.d : [h.d[0]]), done: !!h.done, how: h.how, won: h.won };
 export async function jack(req, env, network, now = Date.now()) {
@@ -64,9 +71,7 @@ export async function jack(req, env, network, now = Date.now()) {
   let c = await find();
   if (!c && b.do === "join") { const no = await enroll(req, env, network, b.name, h, today); if (no) return no; c = await find(); }
   if (!c) return [404, { error: "unknown", t: "Nobody here knows that code." }];
-  const st = stateOf(req.cf), hide = b.do === "state" && b.a === false;
-  if (b.do === "state") await db.prepare("INSERT INTO jackstates VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET st = ?2, hide = ?3").bind(c.id, hide ? "" : st, +hide).run();
-  else if (st && ["hello", "join"].includes(b.do)) await db.prepare("INSERT INTO jackstates (id, st) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET st = ?2 WHERE hide = 0 AND st <> ?2").bind(c.id, st).run();
+  await keepState(db, c.id, req.cf, b);
   if (b.do === "board" || b.do === "state") return [200, await board(db, c.id, today)];
   // One read for the usual move. A new caller, or the first call of the day, sets the table first.
   const look = async () => (await db.batch([db.prepare("SELECT * FROM jacks WHERE id = ?").bind(c.id), db.prepare("SELECT n, day FROM house")])).map(r => r.results[0]);

@@ -16,7 +16,7 @@ const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOStrin
 const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "map"], ACTS = ["dial", "nib", "booth", "ship", "jack", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "map"], ACTS = ["dial", "nib", "booth", "ship", "jack", "tomb", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb/i;
@@ -69,8 +69,8 @@ export async function hit(req, env, published) {
   const up = env.DB.prepare("INSERT INTO stats VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, k, v) DO UPDATE SET n = n + ?4 RETURNING n");
   const done = await env.DB.batch([["hits", "", 1], ...rows].map(([k, v, n]) => up.bind(d, k, v, n * times)));
   sofar.n = done[0].results[0].n;
-  // A call to the BBS or a visit to the ship or the blackjack table puts a pin on the callers' map.
-  if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
+  // A call to the BBS or a visit to one of the shared games puts a pin on the callers' map.
+  if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack", "tomb"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
   return [200, {}];
 }
 // Which topics people tap and read most, best first, for the buttons on the front page. Only the order leaves here, never
@@ -114,7 +114,7 @@ export async function statsPage(req, env, url) {
     const f = await req.formData(), what = f.get("do");
     if (what === "out") { if (inside) await db.prepare("DELETE FROM door WHERE id = ?").bind(await hash(cookie(req))).run(); return go("/stats", cookieIs("", 0)); }
     if (what === "handle" && inside) return await claim(env, f.get("ship"))
-      ? page("That’s you", `<p>You are now <b>${OWNERS_HANDLE}</b> aboard the ship and at the blackjack table. Your next move will show it.</p><p><a class="b" href="/stats">Back to your numbers</a></p>`)
+      ? page("That’s you", `<p>You are now <b>${OWNERS_HANDLE}</b> in all the shared games. Your next move will show it.</p><p><a class="b" href="/stats">Back to your numbers</a></p>`)
       : page("No match", `<p>Nobody aboard has that call-back code. In the game, tap MY CALL-BACK CODE and copy it here.</p><p><a class="b" href="/stats">Back</a></p>`, 400);
     if (what === "send") {
       if (missing(env).length) return ask("Email isn’t set up yet, so a code can’t be sent.");
@@ -148,7 +148,7 @@ export async function statsPage(req, env, url) {
 // ---- The page
 const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 async function numbers(env, url) {
