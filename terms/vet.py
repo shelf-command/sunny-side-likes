@@ -2,7 +2,7 @@
 Opens each one's robots.txt, feed and rules pages once, under our usual name, and prints what they say about robots,
 links, feeds and republishing. It decides nothing: a person or Claude reads the full page before anything is added."""
 import json, re, sys, xml.etree.ElementTree as E
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 A = sys.argv[1:]; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
@@ -40,5 +40,5 @@ def look(h):
         o.append(f"  RULES {u} ({len(w)} sentences, {len(hot)} that matter)"); o += ["     > " + s[:360] for s in hot[:7]]
     if not any_: o.append("  NO RULES PAGE FOUND")
     return "\n".join(o)
-with ThreadPoolExecutor(12) as T:
-    for s in T.map(look, A): print(s)
+T = ThreadPoolExecutor(12)
+for f in as_completed([T.submit(look, s) for s in A]): print(f.result() if not f.exception() else f"\n#### ? {f.exception()}", flush=True)
