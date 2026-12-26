@@ -1,7 +1,7 @@
 // The rules of the Tomb of King Tut. No clock, no network and no database here, so it can be tested by itself.
 // A tomb is one object, S. Every function changes it and answers with what to tell the caller.
 import { LEVELS, LOOT, MASK, RIDDLES, ROBOTS, ROOMS, SPECIAL, SPIRITS, TOOLS } from "./words.js";
-export const RULE = { moves: 40, bag: 4, torch: 60, dim: 25, people: 12, away: 14 };
+export const RULE = { moves: 30, bag: 4, torch: 60, dim: 25, people: 12, away: 14 };
 const DIR = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }, BACK = { N: "S", S: "N", E: "W", W: "E", U: "D", D: "U" };
 const pick = (L, r) => L[Math.floor(r() * L.length)], shuffle = (L, r) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const an = s => (/^[aeiou]/i.test(s) ? "an " : "a ") + s, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
