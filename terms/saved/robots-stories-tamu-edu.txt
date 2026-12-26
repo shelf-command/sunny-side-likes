@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /wp-admin/*
+Disallow: /author/*
+Allow: /
+Sitemap: https://stories.tamu.edu/wp-sitemap.xml
