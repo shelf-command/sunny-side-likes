@@ -102,6 +102,30 @@ scarabs:String.raw`
          \_/         \_/ 
        --(|)--     --(|)-- 
         /(|)\       /(|)\ `,
+guards:String.raw`
+ ^    .-----.       .-----.    ^
+/|\  /=/=\=\=\     /=/=\=\=\  /|\
+ |  |=(o)=(o)=|   |=(o)=(o)=|  |
+ |   \=/===\=/     \=/===\=/   |
+ | .--\=/=\=/--. .--\=/=\=/--. |
+ |/==|=/==\=|==| |==|=/==\=|==\|
+ (==/|=\==/=|\=| |=/|=\==/=|\==)
+ |   |==||==|       |==||==|   |
+ |   |=/||\=|       |=/||\=|   |
+ |   |==||==|       |==||==|   |
+ |   [__][__]       [__][__]   | `,
+cat:String.raw`
+           /\_____/\
+          /=/=\==\==\
+         |==(o)=(o)==|
+          \==\ Y /==/
+           '=\===/='
+           /=/==\=\
+          |=\==/=\=|
+          |==/\==/=|
+          |=/==\=\=|
+           \=\==/=/
+            '===='   `,
 shabti:String.raw`
      .-.       .-.       .-.
     /===\     /===\     /===\
@@ -202,11 +226,51 @@ king:String.raw`
 function draw(name,cls=''){const e=el('pre','art '+cls);e.setAttribute('aria-hidden','true');const dots={night:/[*.]/,king:/=/}[name];
   ART[name].slice(1).split('\n').forEach((l,y)=>{[...l].forEach((c,x)=>{let k='';if(name=='night')k=y<6&&'*.'.includes(c)&&(x<8||x>21||y<2)?'s'+(x%2?' t':''):y<3&&x>18&&x<25?'i':c=='X'?'':y>8&&'~'.includes(c)?'f':'';else if(name=='king')k=c=='='?'b':/[<o>]/.test(c)?'i':'';else if(name=='door')k=c=='o'?'e':'';else k=c=='o'?(name=='sphinx'?'i':'e'):name=='anubis'&&c=='='?'g':'';if(name=='night'&&c=='X')c='/';put(e,c,k)});e.append('\n')});return e}
 let run=null;const put=(e,c,k)=>{if(run&&run.parentNode==e&&e.lastChild==run&&run.className==k)run.textContent+=c;else if(k){run=document.createElement('span');run.className=k;run.textContent=c;e.append(run)}else{run=null;e.append(c)}};
+// ---- Sounds, all made here from scratch. They are ordinary audio, because an iPhone's silent switch mutes Web Audio.
+// Two players, both started by the caller's own tap, as iPhones require: one for the air in the tomb, one for everything else.
+const SR=11025,TAU=6.2832,rnd=()=>Math.random()*2-1;let snd=null;try{snd=localStorage.getItem('tomb-sound')}catch{}
+const make=(s,f)=>Float32Array.from({length:s*SR|0},(_,i)=>f(i/SR,i)),swell=(t,a,s)=>Math.min(1,t/a)*Math.min(1,Math.max(0,s-t)/(s*.4));
+// A filter that lets one band of pitch through; f and q can change while it runs.
+const band=()=>{let l=0,b=0;return(x,f,q)=>{const k=2*Math.sin(Math.PI*Math.min(f,1800)/SR);l+=k*b;const h=x-l-q*b;b+=k*h;return b*q}};
+const saw=()=>{let p=0;return f=>(p=(p+f/SR)%1)*2-1};
+const echo=(x,d=.23,g=.42)=>{const n=d*SR|0,y=new Float32Array(x.length+n*4);y.set(x);for(let i=n;i<y.length;i++)y[i]+=y[i-n]*g;return y},mix=(...L)=>{const y=new Float32Array(Math.max(...L.map(([x,at])=>x.length+(at*SR|0))));for(const[x,at,g=1]of L)for(let i=0,o=at*SR|0;i<x.length;i++)y[i+o]+=x[i]*g;return y};
+const tone=(f,s,fall=4)=>make(s,t=>Math.sin(TAU*f*t)*Math.exp(-fall*t)*Math.min(1,t*200)),drip=()=>make(.12,t=>Math.sin(TAU*(700+2600*t)*t)*Math.exp(-30*t));
+const scrape=(s,f)=>{const b=band();return make(s,t=>b(rnd(),f*(1+.3*Math.sin(t*9)),.5)*Math.sin(Math.PI*t/s))},voice=(s,p,F,g=.12)=>{const o=saw(),A=band(),B=band();return make(s,t=>{const x=o(p(t/s)*(1+.012*Math.sin(TAU*5*t)))+rnd()*.12,[f,h]=F(t/s);return(A(x,f,g)+.6*B(x,h,g))*swell(t,.25,s)})},click=()=>make(.03,t=>rnd()*Math.exp(-190*t));
+const groan=()=>voice(1.9,u=>118-34*u,u=>[420-140*u,900-250*u]);
+const SOUND={hush:()=>new Float32Array(400),
+door:()=>{const b=band(),c=band();return echo(mix([make(2.1,t=>(b(rnd(),190+50*Math.sin(t*5),.5)+.5*c(rnd(),620,.4))*(.55+.45*Math.sin(TAU*13*t+3*Math.sin(t*4)))*swell(t,.3,2.1)),0],[make(.5,t=>Math.sin(TAU*(150-90*t)*t)*Math.exp(-9*t)),2.05,.9]))},
+step:()=>echo(mix([scrape(.11,420),0],[scrape(.12,340),.34,.8]),.19,.35),
+mummy:()=>echo(mix([scrape(.55,700),0,.8],[scrape(.6,560),.8,.9],[groan(),.55,1.2])),guards:()=>echo(mix([scrape(.5,700),0,.7],[scrape(.5,520),.45,.8],[groan(),.4],[voice(1.8,u=>92-20*u,u=>[360-90*u,760-200*u]),1.05,1.1])),
+cat:()=>echo(mix([voice(1.1,u=>330+170*Math.sin(Math.PI*u),u=>[600+700*Math.sin(Math.PI*u),1500]),0],[make(1.4,t=>rnd()*(Math.sin(TAU*24*t)>.2?.25:0)*swell(t,.4,1.4)),1.2,.6])),
+ba:()=>echo(mix([voice(1.2,u=>620-260*u,u=>[900-250*u,1500],.2),0],[voice(1.1,u=>540-240*u,u=>[820-250*u,1400],.2),1.15,.7])),
+scarabs:()=>echo(mix(...Array.from({length:90},()=>[click(),Math.pow(Math.random(),.7)*2.2,.3+Math.random()*.7])),.09,.3),
+shabti:()=>echo(mix(...[1180,1320,1046,1400,990].map((f,i)=>[tone(f,.3,14),i*.17+Math.random()*.05,.6]))),
+shadow:()=>{const b=band();return echo(make(2.2,t=>b(rnd(),500+900*t/2.2,.25)*Math.pow(t/2.2,2)*(.6+.4*Math.sin(TAU*7*t))*(t>2.1?(2.2-t)*10:1)))},
+apep:()=>{let p=0;return echo(make(2.3,t=>{const x=rnd(),y=x-p;p=x;return y*.5*swell(t,.5,2.3)*(.7+.3*Math.sin(TAU*3*t))}),.27,.3)},
+ammit:()=>{const o=saw(),A=band();return echo(make(1.9,t=>A((o(74+14*Math.sin(t*3))+rnd()*.5)*(.5+.5*Math.sin(TAU*27*t)),420+160*Math.sin(t*2.2),.3)*swell(t,.35,1.9)))},
+coin:()=>mix([tone(1318,.5,8),0,.5],[tone(1760,.6,7),.08,.5]),storm:()=>{const b=band();return make(2,t=>b(rnd(),300+1100*Math.sin(Math.PI*t/2),.4)*Math.sin(Math.PI*t/2))},
+stone:()=>{const b=band();return echo(make(1.3,t=>b(rnd(),170+30*Math.sin(t*9),.4)*(.6+.4*Math.sin(TAU*11*t))*swell(t,.2,1.3)))},bell:()=>echo(mix([tone(392,1.6,2.4),0],[tone(554,1.4,3),0,.5])),
+king:()=>echo(mix(...[196,247,294,392,494,587].map((f,i)=>[make(3.4-i*.2,t=>(Math.sin(TAU*f*t)+.4*Math.sin(TAU*f*2.003*t))*swell(t,.7,3.4-i*.2)),i*.2,.3]))),
+day:()=>mix(...Array.from({length:7},(_,i)=>[make(.13,t=>Math.sin(TAU*(1900+900*Math.sin(t*40+i))*t)*Math.sin(Math.PI*t/.13)),i*.21+Math.random()*.08,.5])),
+knock:()=>echo(mix(...[0,.32,.64].map(a=>[tone(170,.22,18),a])),.4,.5),whisper:()=>{const b=band();return echo(make(1.5,t=>b(rnd(),1100+500*Math.sin(t*17),.3)*Math.max(0,Math.sin(TAU*3.3*t))*swell(t,.2,1.5)),.31,.4)}};
+// The air: wind, dripping water, and in the Deep a low hum that never quite settles. Its end is folded into its start so it loops.
+const AIR=[[.9,3,0,0],[.6,6,.05,0],[.45,4,.3,0],[.7,0,0,1]];
+const air=n=>{const[w,drips,hum,crickets]=AIR[n],b=band(),s=12,x=make(s+2,t=>w*.55*b(rnd(),260+130*Math.sin(TAU*t/6)+60*Math.sin(TAU*t/4),.22)*(.6+.4*Math.sin(TAU*t/12))+hum*.35*(Math.sin(TAU*110*t)+Math.sin(TAU*116.5*t)+.5*Math.sin(TAU*165*t))*(.6+.4*Math.sin(TAU*t/4))+(crickets&&t%1.5<.5?.05*Math.sin(TAU*2900*t)*(Math.sin(TAU*31*t)>0):0));
+  for(let i=0;i<drips;i++){const d=echo(drip(),.29,.5),o=(.5+Math.random()*(s-3))*SR|0;d.forEach((v,k)=>x[o+k]+=v*.22)}const N=s*SR,y=x.slice(0,N);for(let i=0;i<2*SR;i++){const k=i/(2*SR);y[i]=x[i]*Math.sqrt(k)+x[N+i]*Math.sqrt(1-k)}return y};
+const LEVEL={step:.3,coin:.3,day:.25,shabti:.4,whisper:.35,knock:.5,cat:.6,air:.28},wav=(x,top)=>{let p=.001;for(const v of x)p=Math.max(p,Math.abs(v));const g=x.length>500?top/p*32767:0,b=new DataView(new ArrayBuffer(44+x.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt()));w(0,'RIFF');b.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,SR,true);b.setUint32(28,SR*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,x.length*2,true);for(let i=0;i<x.length;i++)b.setInt16(44+i*2,x[i]*g,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))};
+let fx,wind,blowing=-1;const made={},play=n=>{if(snd!=='1'||!fx||!SOUND[n]||document.hidden)return;fx.src=made[n]??=wav(SOUND[n](),LEVEL[n]||.75);fx.play().catch(()=>{})};
+const blow=n=>{if(snd!=='1'||!wind||blowing===n)return;blowing=n;wind.src=made['air'+n]??=wav(air(n),LEVEL.air);wind.loop=true;wind.play().catch(()=>{blowing=-1})},quiet=()=>{blowing=-1;fx?.pause();wind?.pause()};
+const sound=on=>{snd=on?'1':'0';try{localStorage.setItem('tomb-sound',snd)}catch{}if(!on)return quiet();if(!fx){fx=new Audio;wind=new Audio}play('hush');blow(me?.in?S.room.l:3)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();else if(snd==='1'&&wind&&me)blow(me.in?S.room.l:3)});
+const knob=back=>btn(snd==='1'?'[X] SOUND: ON':'[X] SOUND: OFF',()=>{sound(snd!=='1');back()},'q','x');
+// Which sound goes with what just happened.
+const hear=(cmd,o)=>{const x=o.msg||{},s=o.S;if(x.won)return play('king');if(x.bad)return;if(s.foe&&cmd=='go')return play(s.foe.k);if(x.go)return play(x.go[0]=='W'&&x.go[1]=='H'?'storm':x.go[0]=='C'?'scarabs':'mummy');
+  if(cmd=='go')return play(Math.random()<.12?pick(['knock','whisper','stone']):'step');play({enter:'door',take:x.t?.includes('Worth')?'coin':'step',out:'day',riddle:'stone',reply:'stone',weigh:'bell'}[cmd])};
 // Every move goes to the tomb's own computer, which tells us only what this caller could see.
 async function call(cmd,a,next,extra){if(busy)return;busy=true;const slow=setTimeout(()=>m.classList.add('wait'),350);let o,ok=false;
   try{const q=await fetch(API,{method:'POST',body:JSON.stringify({key:code,do:cmd,a,...extra}),signal:AbortSignal.timeout?.(12000)});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
   clearTimeout(slow);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);if(cmd=='board'||cmd=='state')return next(o);
-  R=o;S=o.S;me=S.me;msg=o.msg?.t||o.msg?.go?o.msg:null;if(o.msg?.won)return found(o);if(o.moved=='new'&&extra)return welcome();next(o)}
+  R=o;S=o.S;me=S.me;hear(cmd,o);msg=o.msg?.t||o.msg?.go?o.msg:null;if(o.msg?.won)return found(o);if(o.moved=='new'&&extra)return welcome();next(o)}
 function trouble(o,cmd,a,next,extra){page('LINE TROUBLE','out');say(o.t||'Something went wrong on our end.');if(o.error=='unknown')return code='',void btn('START OVER',intro);if(o.error=='taken'||o.error=='name')return btn('PICK ANOTHER NAME',handle);btn('REDIAL',()=>call(S?'hello':cmd,S?0:a,S?where:next,S?0:extra),'hot');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;m.append(e);return e},say=(x,c)=>el('p',c,x);
 const btn=(x,f,c,k)=>{const b=el('button',c||'',x);b.onclick=f;if(k)keys[k]=f;return b};
@@ -214,7 +278,7 @@ const row=(a,b,c)=>{const d=el('div','row '+(c||''));d.append(Object.assign(docu
 function page(t,cls){m.textContent='';keys={};document.body.className=cls||'';const h=el('h1','',t);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0)}
 function told(){if(!msg)return;const x=msg;msg=null;if(x.art)draw(x.art);if(x.go)el('div','boom',x.go);if(x.t)say(x.t,'say').setAttribute('role','status')}
 const other=(L,w)=>{let x;do x=pick(L);while(x==w);return x};let w1=pick(FIRST),w2=pick(SECOND);
-function intro(){page('AND NOW, GOOD NEWS BBS');draw('night').classList.add('rise');say('THE TOMB OF KING TUT','a b');say('The boy king has slept here for more than 3,000 years. The door was sealed. It isn\'t now.');btn('[E] ENTER',()=>code?call('hello',0,gone):handle(),'hot','e');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+function intro(){page('AND NOW, GOOD NEWS BBS');draw('night').classList.add('rise');say('THE TOMB OF KING TUT','a b');say('The boy king has slept here for more than 3,000 years. The door was sealed. It isn\'t now.');const go=on=>()=>{sound(on);code?call('hello',0,gone):handle()};if(snd===null){btn('[E] ENTER WITH SOUND',go(true),'hot','e');btn('[Q] ENTER QUIETLY',go(false),'','q')}else{btn('[E] ENTER',go(snd==='1'),'hot','e');btn(snd==='1'?'[X] SOUND: ON':'[X] SOUND: OFF',()=>{snd=snd==='1'?'0':'1';intro()},'q','x')}btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
 function handle(){page('WHO GOES THERE?');draw('door');say('Your handle, for all to see. The top 10 shows your state, too:');say(w1+' '+w2,'big');btn('CHANGE FIRST WORD',()=>{w1=other(FIRST,w1);handle()},'q');btn('CHANGE SECOND WORD',()=>{w2=other(SECOND,w2);handle()},'q');btn('THAT\'S ME',()=>{code=newCode();call('join',0,camp,{name:w1+' '+w2})},'hot');btn('I HAVE A CALL-BACK CODE',recall,'q');btn('BACK',intro,'q')}
 const keep=()=>{try{localStorage.setItem('ship-code',code);return localStorage.getItem('ship-code')==code}catch{return false}};
 function welcome(){const k=keep();page('WELCOME, '+me.name);say('No email, no password, no sign-up.');codeBox(k);btn('CONTINUE',()=>how(true),'hot')}
@@ -227,9 +291,9 @@ const where=()=>me.in?S.foe?spirit():room():camp();
 function gone(o){keep();if(!me.notes.length&&o?.moved!='again')return where();page('WHILE YOU WERE GONE','out');if(o?.moved=='again')say('You were away a long time, so you have a fresh tent outside.');for(const t of me.notes)say(t,'say');btn('CONTINUE',()=>call('seen',0,where),'hot','c')}
 const bar=()=>{const n=Math.min(10,Math.ceil(me.torch/6));return'#'.repeat(n)+'.'.repeat(10-n)};
 const status=()=>{row('Moves '+me.moves,'Treasure '+N(me.worth),'b');row('Torch ['+bar()+']',me.torch?me.torch+' steps':'OUT','torch')};
-function camp(){page('YOUR CAMP');draw('night');told();row('Day '+S.day+' of this tomb','Moves '+me.moves,'b');row('Your best haul:',R.best?N(R.best)+' gold':'none yet');if(S.mate)row('Partner:',S.mate.name+(S.mate.robot?' (robot)':''));
+function camp(){blow(3);page('YOUR CAMP');draw('night');told();row('Day '+S.day+' of this tomb','Moves '+me.moves,'b');row('Your best haul:',R.best?N(R.best)+' gold':'none yet');if(S.mate)row('Partner:',S.mate.name+(S.mate.robot?' (robot)':''));
   if(me.barred)say('Somebody rolled you out of the tomb today. The door will open for you again tomorrow.','say');else if(me.moves<1)say('You are out of moves. Call back tomorrow.','say');else btn('[E] ENTER THE TOMB',()=>call('enter',0,creep),'hot','e');offers(camp);
-  btn('[T] TOP 10 HAULS',()=>call('board',0,top),'','t');btn('[K] WHO FOUND THE KING',()=>call('board',0,kings),'','k');btn('[N] THE NEWS',()=>paper(camp),'q','n');btn('[W] WHO IS AT THE TOMB',()=>crowd(camp),'q','w');btn('[H] HOW TO PLAY',()=>how(),'q','h');btn('[B] MY CALL-BACK CODE',mine,'q','b');btn('[G] GOODBYE: HANG UP',bye,'','g')}
+  btn('[T] TOP 10 HAULS',()=>call('board',0,top),'','t');btn('[K] WHO FOUND THE KING',()=>call('board',0,kings),'','k');btn('[N] THE NEWS',()=>paper(camp),'q','n');btn('[W] WHO IS AT THE TOMB',()=>crowd(camp),'q','w');btn('[H] HOW TO PLAY',()=>how(),'q','h');btn('[B] MY CALL-BACK CODE',mine,'q','b');knob(camp);btn('[G] GOODBYE: HANG UP',bye,'','g')}
 function offers(back){for(const o of me.offers){say(o.name+' wants to team up. You would split everything.','say');btn('TEAM UP WITH '+o.name,()=>call('answer',{who:o.id,yes:true},back),'hot');btn('NO THANKS',()=>call('answer',{who:o.id,yes:false},back),'q')}}
 function creep(){if(msg?.bad)return camp();const t=msg?.t;msg=null;page('THE DOOR OPENS','foe');draw('door','rise');say(t||'');say(pick(['Something in there just stopped moving.','Your torch leans toward the dark, as if something breathed in.','The air smells of dust, honey and very old secrets.','Far below, a door closes.']),'whisper');btn('[S] STEP INSIDE',where,'hot','s')}
 // The view down a room: doors, stairs, writing on the walls, treasure, and whoever is there.
@@ -242,7 +306,7 @@ function look(c){const W=34,g=Array.from({length:13},()=>Array.from({length:W},(
   if(has('S'))p(12,13,c.wall=='S'?'\\ <(@)> /':'\\  v v  /',c.wall=='S'?'g':'i');if(has('D')){p(10,6,'.______.');p(11,5,'/=_=_=_/','f')}if(has('U'))['   _|',' _|  ','|    '].forEach((t,i)=>p(7+i,6,t.replace(/ /g,'`'),'i'));
   if(c.k=='sphinx')[' .---. ','/=o_o=\\','|=\\_/=|','/|___|\\'].forEach((t,i)=>p(7+i,13,t,'i'));if(c.k=='judge')['   |   ',' __|__ ','|  |  |','V  |  ^',' __|__ '].forEach((t,i)=>p(6+i,13,t,'g'));if(c.k=='king')[' .-----------. ','/=(o)=<|||>==\\','\\============/'].forEach((t,i)=>p(9+i,10,t,'g'));if(c.k=='door'){p(1,12,'\\  |  |  /','g');p(3,13,'\\ | | /','g')}
   c.who.slice(0,3).forEach((q,i)=>{const x=23-i*4;q.asleep?p(11,x-1,'z_o-=','i'):[' o ','/|\\','/ \\'].forEach((t,j)=>p(9+j,x,t.replace(/ /g,'`'),q.mate?'g':'i'))});if(me.torch>0)c.loot.slice(0,6).forEach((t,i)=>p(...(c.k?[[11,6],[11,27],[10,7],[10,26],[12,8],[12,25]][i]:[10+(i%2),10+i*2]),t.v?'$':t.id=='eye'?'@':'*','g'));return g}
-function room(){const c=S.room;page(c.n.toUpperCase(),c.k=='king'?'king':'l'+c.l);status();const e=el('pre','art '+(me.torch>25?'lit':me.torch?'dim':'dark'));e.setAttribute('aria-hidden','true');for(const l of look(c)){for(const[ch,k]of l)put(e,ch,k);e.append('\n')}
+function room(){const c=S.room;blow(c.l);page(c.n.toUpperCase(),c.k=='king'?'king':'l'+c.l);status();const e=el('pre','art '+(me.torch>25?'lit':me.torch?'dim':'dark'));e.setAttribute('aria-hidden','true');for(const l of look(c)){for(const[ch,k]of l)put(e,ch,k);e.append('\n')}
   told();if(S.foe)return btn('LOOK UP',spirit,'hot');say(c.s);if(c.hollow)say('You knock on a wall. It sounds hollow. If only you could see what the gods see...','a');if(c.wall)say('The Eye of Horus shows you a golden door that was not there before.','a b');if(c.print)say('Fresh footprints lead '+({N:'north',S:'south',E:'east',W:'west',U:'up the stairs',D:'down the stairs'})[c.print]+'.','whisper');if(c.dark)say('Something glints on the floor, but it is too dark to find it.','whisper');
   if(c.k=='king')btn('[O] OPEN THE SARCOPHAGUS',()=>call('open',0,where),'hot','o');if(c.k=='sphinx')me.riddle?say('The sphinx has closed its eyes until tomorrow.','whisper'):btn('ASK FOR A RIDDLE',()=>call('riddle',0,ask),'hot','r');if(c.k=='judge'&&!me.weighed)btn('PUT YOUR HEART ON THE SCALE',()=>call('weigh',0,room),me.sins?'q':'hot');if(c.k=='door')btn(me.worth?`[O] CARRY OUT ${N(me.worth)} GOLD`:'[O] GO OUTSIDE',()=>call('out',0,hauled),me.worth?'hot':'q','o');
   for(const t of c.loot)btn(`TAKE ${t.n.toUpperCase()}${t.v?`: ${t.v}`:''}`,()=>call('take',t.id,room),'',m.querySelector('.tk')?0:'t').classList.add('tk');
@@ -253,7 +317,7 @@ function room(){const c=S.room;page(c.n.toUpperCase(),c.k=='king'?'king':'l'+c.l
 const step=()=>S.foe?spirit():room();
 function spirit(){const F=S.foe;msg=null;page(F.n,'foe');draw(F.k,'rise');say(F.t);F.c.forEach((c,i)=>{const b=btn(`[${i+1}] ${c.n}`,()=>call('face',i,room),i?'':'hot',c.off?0:String(i+1));if(c.off){b.disabled=true;b.style.opacity=.45;b.textContent+=' (none)'}});row('Torch ['+bar()+']','Treasure '+N(me.worth)).style.marginTop='12px'}
 function ask(){if(!S.ask)return room();page('THE SPHINX SPEAKS','l1');draw('sphinx');say('"'+S.ask.q+'"','b');S.ask.o.forEach((o,i)=>btn(`[${i+1}] ${o}`,()=>call('reply',i,room),'',String(i+1)));say('Answer well and it will tell you a secret. Answer badly and it will blow sand in your face.','whisper');btn('NOT NOW',room,'q')}
-function menu(){page('TOMB MENU','l'+S.room.l);status();if(S.mate){row('Partner:',S.mate.name);row('Last seen:',S.mate.where)}btn('BACK TO THE TOMB',room,'hot','q');btn('[C] CLUES',clues,'','c');btn('[N] THE NEWS',()=>paper(menu),'q','n');btn('[W] WHO IS AT THE TOMB',()=>crowd(menu),'q','w');btn('[H] HOW TO PLAY',()=>how(0,menu),'q','h');if(S.mate)btn('PART WAYS WITH '+S.mate.name,()=>call('split',0,room),'q');btn('[G] GOODBYE: HANG UP',bye,'','g')}
+function menu(){page('TOMB MENU','l'+S.room.l);status();if(S.mate){row('Partner:',S.mate.name);row('Last seen:',S.mate.where)}btn('BACK TO THE TOMB',room,'hot','q');btn('[C] CLUES',clues,'','c');btn('[N] THE NEWS',()=>paper(menu),'q','n');btn('[W] WHO IS AT THE TOMB',()=>crowd(menu),'q','w');btn('[H] HOW TO PLAY',()=>how(0,menu),'q','h');knob(menu);if(S.mate)btn('PART WAYS WITH '+S.mate.name,()=>call('split',0,room),'q');btn('[G] GOODBYE: HANG UP',bye,'','g')}
 function clues(){page('YOUR CLUES','l'+S.room.l);if(!me.clues.length)say('None yet. The sphinx knows things. So do hungry spirits.');for(const c of me.clues)say(c,'say');btn('BACK',menu)}
 function bag(){page('YOUR BAG','l'+S.room.l);status();say('MAGIC THINGS: '+me.bag.length+' OF 4','a b');if(!me.bag.length)say('None yet.');for(const t of me.bag){say(`${t.n}: ${t.s}`);btn('LEAVE IT HERE',()=>call('leave',t.id,bag),'q')}told();say('TREASURE','a b');if(!me.gold.length)say('None yet.');for(const g of me.gold)row(g.n,g.v);if(me.gold.length)say('It counts only when you carry it out the door.','whisper');btn('BACK TO THE TOMB',room,'hot','i');keys.q=room}
 function map(l){page('MAP: '+['UPPER HALLS','PAINTED HALLS','THE DEEP'][l],'l'+l);const L=S.map.filter(c=>c.l==l),A=[];for(let y=0;y<5;y++){let a='',b='';for(let x=0;x<5;x++){const c=L.find(c=>c.x==x&&c.y==y),e=L.find(c=>c.x==x+1&&c.y==y),s=L.find(c=>c.x==x&&c.y==y+1);a+=(c?c.id==S.room.id?'(YOU)':S.mate?.room==c.id?'(PAL)':c.k=='door'?'[OUT]':c.k=='king'?'[TUT]':c.k=='sphinx'?'[SPH]':c.k=='judge'?'[ANU]':c.out.includes('D')?'[ v ]':c.out.includes('U')?'[ ^ ]':'[   ]':'     ')+(c?.out.includes('E')||e?.out.includes('W')?'--':'  ');b+=(c?.out.includes('S')||s?.out.includes('N')?'  |  ':'     ')+'  '}A.push(a.slice(0,33));if(y<4)A.push(b.slice(0,33))}el('pre','',A.join('\n')).setAttribute('role','img');m.lastChild.setAttribute('aria-label','Map of the rooms you have seen');
@@ -269,7 +333,7 @@ function found(o){const x=o.msg;keep();page('YOU FOUND KING TUT!','king');draw('
 function how(first,back=camp){page('HOW TO PLAY',me?.in?'l'+S.room.l:'');for(const t of ['1. Explore, gather treasure and find King Tut. He is somewhere in the Deep, behind a hidden door.','2. Only the Eye of Horus shows that door. There are two in the tomb. The sphinx and grateful spirits give clues.','3. Treasure counts only when you carry it out the front door. One more room, or leave while you can?','4. You get 40 moves a day. Each step or curse uses one. Picking things up is free.','5. Watch your torch. When it burns low, spirits get bolder. Jars of oil brighten it, and it is fresh each time you go in.','6. You stay in the tomb after you hang up. Pick a quiet place to sleep.'])say(t);if(first)btn('TO MY CAMP',camp,'hot');
   say('OTHER CALLERS','a b');for(const t of ['Offer to team up. Partners share their maps and stand up to spirits better, but split everything they carry out.','Or use what you have found on them:','Sandstorm scroll: they lose 8 moves. A feather of Maat stops it.','Scarab curse: half the moves on their next day. A blue lotus stops it.','Mummy\'s bandage: out of the tomb until tomorrow, and they drop half their treasure. A golden ankh stops it.','Be careful. Curses make your heart heavy, and Anubis and Ammit can tell.'])say(t);
   say('WHEN HE IS FOUND','a b');say('Whoever opens the sarcophagus gets the golden mask, worth 500. Everybody else gets out with what they are carrying. Then the sands shift, and the tomb is brand new for everyone.');say('A new day starts at midnight, Eastern time. After 14 days away, your things go back to the tomb.');btn('BACK',back)}
-function bye(){page('GOODBYE, '+me.name,'out');if(me.in){say(`You roll out your blanket in the ${S.room.n.replace(/^The /,'')}.`);say(S.room.out.length==1?'Only one way in. Good choice.':`There are ${S.room.out.length} ways in. Sleep lightly.`);if(me.worth)say(`You have ${N(me.worth)} gold in your bag. It isn't yours until you carry it out.`)}else say('You sleep in your tent, under the stars.');if(me.moves)say(`You still have ${me.moves} moves today if you come back.`);say(pick(['Something is walking around in there. It isn\'t in a hurry.','You blow out the lamp. A moment later, somebody lights it again.','Far below, a boy laughs.']),'whisper a');el('pre','','\n+++\nATH\nNO CARRIER');btn('[C] CALL BACK NOW',()=>call('hello',0,gone),'q','c');btn('BACK TO THE BBS',()=>location.href='/bbs')}
+function bye(){quiet();page('GOODBYE, '+me.name,'out');if(me.in){say(`You roll out your blanket in the ${S.room.n.replace(/^The /,'')}.`);say(S.room.out.length==1?'Only one way in. Good choice.':`There are ${S.room.out.length} ways in. Sleep lightly.`);if(me.worth)say(`You have ${N(me.worth)} gold in your bag. It isn't yours until you carry it out.`)}else say('You sleep in your tent, under the stars.');if(me.moves)say(`You still have ${me.moves} moves today if you come back.`);say(pick(['Something is walking around in there. It isn\'t in a hurry.','You blow out the lamp. A moment later, somebody lights it again.','Far below, a boy laughs.']),'whisper a');el('pre','','\n+++\nATH\nNO CARRIER');btn('[C] CALL BACK NOW',()=>{sound(snd==='1');call('hello',0,gone)},'q','c');btn('BACK TO THE BBS',()=>location.href='/bbs')}
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const f=keys[({ArrowUp:'n',ArrowDown:'s',ArrowLeft:'w',ArrowRight:'e'})[e.key]||e.key.toLowerCase()];if(f){e.preventDefault();f()}});
-intro();
+self.TOMB={SOUND,air,players:()=>[fx,wind]};intro();
 }</script><script src="count.js" defer></script><script>addEventListener('load',()=>window.count?.({a:'tomb'}))</script></body></html>

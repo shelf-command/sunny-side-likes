@@ -104,7 +104,7 @@ export function go(S, p, d, r) {
   if (hidden) return { t: "The Eye of Horus glows. The wall was never there at all." };
   if (bot && !p.mate && hits(S, p) < 1 && r() < .12) return robotCast(S, bot, p, r);
   const mate = p.mate ? .7 : 1, light = p.torch < 1 ? 2 : p.torch <= RULE.dim ? 1.35 : 1;
-  if (!room.k && !p.calm && r() < (.12 + .03 * room.l) * mate * light) { const L = Object.keys(SPIRITS).filter(k => SPIRITS[k].lv <= room.l && SPIRITS[k].lv >= room.l - 1); p.foe = pick(L, r); p.calm = 4; return { art: p.foe }; }
+  if (!room.k && !p.calm && r() < (.12 + .03 * room.l) * mate * light) { const L = Object.keys(SPIRITS).filter(k => SPIRITS[k].lv <= room.l && SPIRITS[k].lv >= room.l - 1).flatMap(k => ["mummy", "guards"].includes(k) ? [k, k] : [k]); p.foe = pick(L, r); p.calm = 4; return { art: p.foe }; }
   return p.torch === RULE.dim ? { t: "Your torch is burning low. The spirits like that." } : p.torch === 0 && !p.dark ? (p.dark = true, { t: "Your torch sputters out. You feel your way along the wall." }) : {};
 }
 export function take(S, p, t) {
