@@ -254,8 +254,10 @@ export async function issuePage(req, env, url) {
 <label for="n"><b>A line or two from you</b> (optional)</label><textarea id="n" name="note" rows="4" maxlength="1500">${esc(row.note)}</textarea>
 <p><b>Stories</b>, best with five</p>${stories.map((s, i) => `<label class="s"><input type="checkbox" name="pick" value="${i}"${picks.includes(i) ? " checked" : ""}><span>${esc(s.t)} <small>${esc(s.pub)}${s.fav ? ", readers’ favorite" : s.animal ? ", animal story of the week" : ""}</small></span></label>`).join("")}
 <p><button class="b" name="do" value="approve">Approve for Sunday</button> <button name="do" value="save">Save and preview</button> <button name="do" value="hold">Skip this week</button></p></form>
-<h2>Preview</h2><iframe title="Preview" sandbox srcdoc="${esc(letter(env, row).html)}"></iframe>`);
+<h2>Preview</h2><p><small>Links open in a new tab. Unsubscribe works only in the real email, where each reader gets their own link.</small></p><iframe title="Preview" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(preview(env, row))}"></iframe>`);
 }
+// The same email, except that its links leave the little box (which may not show other sites) and it has no one to unsubscribe.
+const preview = (env, row) => letter(env, row).html.replace("<body", '<base target="_blank"><body').replaceAll("?from=newsletter", "").replace(/<a href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"[^>]*>Unsubscribe<\/a>/, "<u>Unsubscribe</u>");
 const COUNT = ["", "One good thing", "Two good things", "Three good things", "Four good things", "Five good things", "Six good things", "Seven good things", "Eight good things"];
 // In the first issue, then on the first Sunday of each month.
 const TIP = "Reading tip for iPhone: when a story’s page is crowded with ads, tap the page menu button beside the web address in Safari, then Show Reader. On many stories, most of the clutter goes away.";
