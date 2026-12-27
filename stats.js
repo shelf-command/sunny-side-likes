@@ -5,7 +5,7 @@
 // Signing in: the page emails OWNER a six-digit code. The browser then stays signed in for 180 days.
 import { OWNERS_HANDLE, claim } from "./ship.js";
 import { pin } from "./map.js";
-import { esc, FROM, missing, page, resend, secret, segment } from "./letter.js";
+import { esc, FROM, missing, page, placeOf, readers, resend, secret } from "./letter.js";
 export const STATS_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k, v)) WITHOUT ROWID",
   // The last hour's arrivals: when, how many this row stands for, and how (JSON: page, from, device, place, new).
@@ -22,7 +22,7 @@ const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "map"], ACTS = ["dial", "nib", "booth", "ship", "jack", "tomb", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
-const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb/i;
+const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb|facebook|meta platforms/i;
 // How someone arrived, from the site that sent them.
 const WAYS = [
   ["AI assistants", /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|copilot\.com|grok\.com|deepseek\.com|meta\.ai|mistral\.ai|you\.com|poe\.com)$/],
@@ -57,8 +57,7 @@ export async function hit(req, env, published) {
       put("land", b.p);
       const on = ON.includes(b.on) ? b.on : "Computer";
       put("on", on);
-      const c = req.cf || {}, name = c.country === "US" ? c.region : c.country && !["XX", "T1"].includes(c.country) ? new Intl.DisplayNames("en", { type: "region" }).of(c.country) : "";
-      const place = String(name || "Unknown").slice(0, 60);
+      const place = placeOf(req.cf);
       put("place", place);
       came = JSON.stringify({ p: b.p, from, on, place, fresh: b.n === 1 });
     } else if (PAGES.includes(b.f) && b.f !== b.p) put("path", `${b.f}>${b.p}`);
@@ -105,15 +104,7 @@ export async function daily(env, force) {
   const set = (k, n) => db.prepare("INSERT INTO stats VALUES (?1, ?2, '', ?3) ON CONFLICT (day, k, v) DO UPDATE SET n = ?3").bind(d, k, n).run();
   await set("likes", await db.prepare("SELECT COUNT(*) n FROM likes").first("n"));
   if (missing(env).length) return;
-  const id = await segment(env);
-  let n = 0, after = "";
-  for (let i = 0; i < 60; i++) {
-    const r = await resend(env, "GET", `/segments/${id}/contacts?limit=100${after && "&after=" + after}`), rows = r.data || [];
-    n += rows.filter(c => !c.unsubscribed).length;
-    if (!r.has_more || !rows.length) break;
-    after = encodeURIComponent(rows.at(-1).id);
-  }
-  await set("readers", n);
+  await set("readers", (await readers(env)).length);
 }
 
 // ---- The door
@@ -162,7 +153,18 @@ export async function statsPage(req, env, url) {
     return new Response("day,what,which,count\n" + results.map(r => [r.day, cell(r.k), cell(r.v), r.n].join(",")).join("\n"), { headers: { "content-type": "text/csv;charset=utf-8", "content-disposition": 'attachment; filename="good-news-numbers.csv"', "cache-control": "no-store" } });
   }
   if (url.searchParams.has("now")) return new Response(await rightNow(env), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
+  if (url.searchParams.has("readers")) return readersPage(env);
   return numbers(env, url);
+}
+
+// ---- Who gets the newsletter
+async function readersPage(env) {
+  const back = `<p><a class="b" href="/stats">Back to your numbers</a></p>`;
+  if (missing(env).length) return page("Newsletter readers", `<p>The newsletter isn’t set up yet.</p>${back}`);
+  const all = await readers(env);
+  return page("Newsletter readers", `<style>table{border-collapse:collapse;width:100%;font-size:17px}td{padding:12px 0;border-bottom:1px solid #e6dfcd;overflow-wrap:anywhere}td span{display:block;color:#5d584d;font-size:16px}</style>
+<p><b>${N(all.length)}</b> ${all.length === 1 ? "person gets" : "people get"} the Sunday email.</p>${all.length ? `<table>${all.slice(0, 1000).map(c => { const d = Date.parse(String(c.at).replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")); return `<tr><td>${esc(c.email)}<span>${c.place === "Unknown" ? "State not known" : esc(c.place)}${d ? `, joined ${nice(day(d), { month: "long", day: "numeric", year: "numeric" })}` : ""}</span></td></tr>`; }).join("")}</table>` : ""}
+<p><small>Newest first. The state is a best guess from their connection when they confirmed. It was not kept before December 27, 2026. Anyone who unsubscribes drops off this list. Please keep these addresses private.</small></p>${back}`);
 }
 
 // ---- The page
@@ -170,7 +172,7 @@ const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "s
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
 const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
-const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
+const RANGES = [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 async function numbers(env, url) {
   let late = "";
   await daily(env, true).catch(e => { console.error(e); late = " The newsletter count may be out of date."; });
@@ -189,13 +191,13 @@ async function numbers(env, url) {
   const table = (title, list, none = "Nothing yet.") => `<h2>${title}</h2>` + (list.length ? `<table class="r">${list.map(r => `<tr><td>${esc(NAMES[r.v] || r.v)}<i style="width:${Math.max(1, r.n / list[0].n * 100).toFixed(1)}%"></i></td><td>${N(r.n)}</td></tr>`).join("")}</table>` : `<p class="q">${none}</p>`);
   const mail = await env.DB.prepare("SELECT COUNT(*) n FROM cards WHERE up = 0").first("n");
   const months = [...new Set(rows.map(r => r.day.slice(0, 7)))].reverse().slice(0, 36), of = (m, k) => rows.reduce((s, r) => s + (r.k === k && r.day.startsWith(m) ? r.n : 0), 0), end = (m, k) => rows.findLast(r => r.k === k && r.day.startsWith(m))?.n ?? 0;
-  const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
+  const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}a.t{color:inherit;text-decoration:none;border:1.5px solid #8d8674}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
 h2{margin:34px 0 8px;font-size:24px}.q{color:#5d584d;font-size:16px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.g a{padding:9px 14px;min-height:24px;border:1.5px solid #d9d1bc;border-radius:99px;color:#1b1a17;text-decoration:none;font-size:16px}.g a[aria-current]{background:#1b1a17;color:#fff;border-color:#1b1a17}
 table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}td,th{padding:8px 6px;border-bottom:1px solid #e6dfcd;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}th{font-size:14px;color:#5d584d;font-weight:600}.r i{display:block;height:4px;border-radius:0 4px 4px 0;background:#257de0;margin-top:5px}.w{overflow-x:auto}
 svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg text{font:12px -apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:#5d584d}.k{display:flex;gap:18px;font-size:15px;color:#5d584d}.k span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#257de0}.k span+span::before{background:#f47230}.now{border:2px solid #1b1a17;border-radius:14px;padding:14px 16px;margin:14px 0}.now h2{margin:0;font-size:22px}.now p{margin:6px 0}.now .n b{font:700 30px/1.15 Georgia,serif}.now ul{list-style:none;margin:8px 0;padding:0;font-size:16px;line-height:1.4}.now li{padding:8px 0;border-top:1px solid #e6dfcd}#say{min-height:1.5em;font-size:16px;margin:4px 0}</style>
 <p class="q">Counting began ${nice(first, { month: "long", day: "numeric", year: "numeric" })}. Days are Ohio days.${late}</p>
 <section class="now"><h2>Right now</h2><div id="now">${await rightNow(env)}</div></section>
-<div class="tt">${tile(N(get(t, "people")), "readers today", `${N(get(shift(t, -1), "people"))} yesterday`)}${tile(N(sum("week", monday(t))), "different readers this week", `${N(sum("week", shift(monday(t), -7), shift(monday(t), -1)))} last week`)}${tile(N(sum("month", month)), `different readers in ${nice(t, { month: "long" })}`)}${tile(N(last("readers")), "newsletter readers")}</div>
+<div class="tt">${tile(N(get(t, "people")), "readers today", `${N(get(shift(t, -1), "people"))} yesterday`)}${tile(N(sum("week", monday(t))), "different readers this week", `${N(sum("week", shift(monday(t), -7), shift(monday(t), -1)))} last week`)}${tile(N(sum("month", month)), `different readers in ${nice(t, { month: "long" })}`)}<a class="t" href="/stats?readers">${tile(N(last("readers")), "newsletter readers", "Tap to see who").slice(15, -6)}</a></div>
 <nav class="g" aria-label="How far back">${RANGES.map(([n, s]) => `<a href="?days=${n}"${n === range ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav>
 <h2 style="margin-top:20px">Readers each day</h2>${chart(days)}
 <div class="tt">${tile(N(visits), "visits")}${tile(N(fresh), "new readers")}${tile(people ? `${Math.round((people - Math.min(fresh, people)) / people * 100)}%` : "–", "were coming back", "share of each day’s readers, averaged")}${tile(visits ? mins(sum("secs", since) / visits) : "–", "average visit")}${tile(visits ? (sum("page", since) / visits).toFixed(1) : "–", "pages in a visit")}${tile(N(sum("open", since)), "stories opened")}${tile(N(last("likes")), "likes, all time")}</div>

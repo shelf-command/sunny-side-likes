@@ -25,6 +25,8 @@ export const LETTER_SCHEMA = [
   "CREATE INDEX IF NOT EXISTS waiting_at ON waiting (what, at)",
   "CREATE TABLE IF NOT EXISTS notes (k TEXT PRIMARY KEY, n INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS issues (week TEXT PRIMARY KEY, token TEXT NOT NULL, status TEXT NOT NULL, stories TEXT NOT NULL, picks TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')",
+  // Each confirmed reader's state or country, under a scrambled form of the address. Erased when they unsubscribe.
+  "CREATE TABLE IF NOT EXISTS homes (id TEXT PRIMARY KEY, place TEXT NOT NULL, at INTEGER NOT NULL)",
 ];
 export const missing = env => NEEDS.filter(k => !env[k]?.trim());
 
@@ -59,6 +61,33 @@ async function tell(env, k, subject, text) {
   if (!(await env.DB.prepare("INSERT OR IGNORE INTO notes VALUES (?, 1)").bind("told " + k).run()).meta.changes) return;
   try { await resend(env, "POST", "/emails", { from: FROM, to: [env.OWNER.trim()], subject, text, html: shell(text.split("\n\n").map(p => `<p>${esc(p)}</p>`).join(""), "Only you get this email.") }); }
   catch (e) { console.error(e); await env.DB.prepare("DELETE FROM notes WHERE k = ?").bind("told " + k).run(); }
+}
+// A state for the US, a country elsewhere: Cloudflare's best guess from the connection.
+export function placeOf(c = {}) {
+  const name = c.country === "US" ? c.region : c.country && !["XX", "T1"].includes(c.country) ? new Intl.DisplayNames("en", { type: "region" }).of(c.country) : "";
+  return String(name || "Unknown").slice(0, 60);
+}
+let salt;
+const scramble = async (env, email) => {
+  salt ??= await env.DB.prepare("SELECT v FROM salt").first("v");
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + email.trim().toLowerCase())))].map(b => b.toString(16).padStart(2, "0")).join("");
+};
+// Everyone getting the newsletter, newest first, for the owner's page. Also forgets the state of anyone who has left.
+export async function readers(env) {
+  const id = await segment(env), all = [];
+  let after = "", whole = false;
+  for (let i = 0; i < 60; i++) {
+    const r = await resend(env, "GET", `/segments/${id}/contacts?limit=100${after && "&after=" + after}`), rows = r.data || [];
+    all.push(...rows);
+    if (!r.has_more || !rows.length) { whole = true; break; }
+    after = encodeURIComponent(rows.at(-1).id);
+  }
+  const homes = new Map((await env.DB.prepare("SELECT id, place FROM homes").all()).results.map(r => [r.id, r.place])), here = [], stay = [];
+  for (const c of all) if (!c.unsubscribed) { const k = homes.size && await scramble(env, c.email); stay.push(k); here.push({ email: c.email, at: c.created_at, place: homes.get(k) || "Unknown" }); }
+  // Someone who confirmed on a very busy day may still be waiting to be added, so an unmatched row gets two weeks.
+  const gone = homes.size ? await Promise.all(all.filter(c => c.unsubscribed).map(c => scramble(env, c.email))) : [];
+  if (homes.size && whole) await env.DB.prepare("DELETE FROM homes WHERE id IN (SELECT value FROM json_each(?1)) OR (at < ?2 AND id NOT IN (SELECT value FROM json_each(?3)))").bind(JSON.stringify(gone), Date.now() - WAIT - DAY, JSON.stringify(stay)).run();
+  return here.sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 let list;
 export async function segment(env) {
@@ -163,6 +192,7 @@ export async function confirm(req, env, url) {
   if (!row.email) return page("You’re already signed up", `<p>Look for it on Sunday morning.</p>${home}`);
   if (req.method === "GET") return page("Signing you up…", `<form method="post"><p>If nothing happens, tap the button.</p><button class="b">Yes, sign me up</button></form>`, 200, "document.forms[0].submit()");
   // They said yes. If Resend is swamped, remember that and add them within the hour.
+  await env.DB.prepare("INSERT OR REPLACE INTO homes VALUES (?, ?, ?)").bind(await scramble(env, row.email), placeOf(req.cf), Date.now()).run().catch(console.error);
   try { await enroll(env, row.email); await done(env, token); }
   catch (e) { console.error(e); await wait(env, token, "add"); }
   return page("You’re in!", `<p>Your first five good things arrive on Sunday morning.</p>${home}`);
