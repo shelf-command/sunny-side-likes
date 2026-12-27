@@ -13,7 +13,7 @@ import { JACK_SCHEMA, jack } from "./jack.js";
 import { TOMB_SCHEMA, tomb } from "./tomb.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
 import { CARD_SCHEMA, card, cards, desk, oneCard, tidyCards } from "./cards.js";
-import { STATS_SCHEMA, daily, day, hit, statsPage, popular } from "./stats.js";
+import { STATS_SCHEMA, daily, day, forget, hit, statsPage, popular } from "./stats.js";
 const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)",
@@ -95,7 +95,7 @@ export default {
       await (ready ??= setup(env.DB));
       await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
     };
-    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), tidy(env), tidyPins(env.DB, day()), tidyCards(env)]))])).filter(r => r.status === "rejected");
+    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env)]))])).filter(r => r.status === "rejected");
     if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
   },
   async fetch(req, env) {

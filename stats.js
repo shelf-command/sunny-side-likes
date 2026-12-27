@@ -1,12 +1,15 @@
 // The owner's numbers page, https://go.andnowgoodnews.com/stats
 // Only daily totals are kept: "12 visits from Safari", never who. Each reader's own browser remembers whether it has
 // been here before (site/count.js) and says "new" or "back"; no id, address or list of people reaches this database.
+// For the "Right now" box, each arrival's time, state, device and way in are kept for an hour, then erased.
 // Signing in: the page emails OWNER a six-digit code. The browser then stays signed in for 180 days.
 import { OWNERS_HANDLE, claim } from "./ship.js";
 import { pin } from "./map.js";
 import { esc, FROM, missing, page, resend, secret, segment } from "./letter.js";
 export const STATS_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k, v)) WITHOUT ROWID",
+  // The last hour's arrivals: when, how many this row stands for, and how (JSON: page, from, device, place, new).
+  "CREATE TABLE IF NOT EXISTS arrivals (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, n INTEGER NOT NULL, how TEXT NOT NULL)",
   // what: 'code' (waiting to be typed in) or 'in' (a signed-in browser). Only scrambled forms of both are stored.
   "CREATE TABLE IF NOT EXISTS door (id TEXT PRIMARY KEY, what TEXT NOT NULL, code TEXT NOT NULL DEFAULT '', tries INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)",
 ];
@@ -40,6 +43,7 @@ export async function hit(req, env, published) {
   if (now !== minute) { minute = now; recent = new Map(); }
   recent.set(ip, (recent.get(ip) || 0) + 1);
   if (recent.get(ip) > 60) return [200, {}];
+  let came;
   const d = day(), rows = [], put = (k, v = "", n = 1) => rows.push([k, v, n]);
   const robot = ROBOT.exec(req.headers.get("user-agent") || "No name")?.[0] || (!req.headers.get("user-agent") && "No name") || HOSTING.exec(req.cf?.asOrganization || "")?.[0];
   if (robot) { if (b.p) put("bot", robot.toLowerCase()); }
@@ -51,9 +55,12 @@ export async function hit(req, env, published) {
       const from = typeof b.r === "string" && /^[a-z0-9][a-z0-9.-]{0,59}$/.test(b.r) ? b.r : "direct";
       put("way", way(from)); if (from !== "direct") put("from", from);
       put("land", b.p);
-      put("on", ON.includes(b.on) ? b.on : "Computer");
+      const on = ON.includes(b.on) ? b.on : "Computer";
+      put("on", on);
       const c = req.cf || {}, name = c.country === "US" ? c.region : c.country && !["XX", "T1"].includes(c.country) ? new Intl.DisplayNames("en", { type: "region" }).of(c.country) : "";
-      put("place", String(name || "Unknown").slice(0, 60));
+      const place = String(name || "Unknown").slice(0, 60);
+      put("place", place);
+      came = JSON.stringify({ p: b.p, from, on, place, fresh: b.n === 1 });
     } else if (PAGES.includes(b.f) && b.f !== b.p) put("path", `${b.f}>${b.p}`);
   } else if (Number.isInteger(b.s) && b.s > 0 && b.s <= 1800) put("secs", "", b.s);
   else if (ACTS.includes(b.a)) put("act", b.a);
@@ -69,9 +76,20 @@ export async function hit(req, env, published) {
   const up = env.DB.prepare("INSERT INTO stats VALUES (?1, ?2, ?3, ?4) ON CONFLICT (day, k, v) DO UPDATE SET n = n + ?4 RETURNING n");
   const done = await env.DB.batch([["hits", "", 1], ...rows].map(([k, v, n]) => up.bind(d, k, v, n * times)));
   sofar.n = done[0].results[0].n;
+  if (came) await env.DB.batch([forget(env), env.DB.prepare("INSERT INTO arrivals (at, n, how) VALUES (?, ?, ?)").bind(Date.now(), times, came)]);
   // A call to the BBS or a visit to one of the shared games puts a pin on the callers' map.
   if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack", "tomb"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
   return [200, {}];
+}
+const HOUR = 3600e3;
+export const forget = env => env.DB.prepare("DELETE FROM arrivals WHERE at < ?").bind(Date.now() - HOUR);
+// The box itself, drawn here and fetched again every 15 seconds while the owner's page is open.
+async function rightNow(env) {
+  const now = Date.now(), { results } = await env.DB.prepare("SELECT at, n, how FROM arrivals WHERE at > ? ORDER BY at DESC, id DESC").bind(now - HOUR).all();
+  const n = results.reduce((a, r) => a + (r.at > now - HOUR / 2 ? r.n : 0), 0), ago = t => { const m = Math.floor((now - t) / 60e3); return m < 1 ? "Just now" : `${m} min ago`; };
+  const list = results.slice(0, 8).map(r => { const h = JSON.parse(r.how);
+    return `<li><b>${ago(r.at)}</b> ${h.fresh ? "New reader" : "Coming back"}, ${esc(h.place === "Unknown" ? "place unknown" : h.place)}, ${esc(h.on)}. ${h.from === "direct" ? "Came straight here" : `Came from ${esc(h.from)}`}, to ${esc(NAMES[h.p] || h.p)}.</li>`; });
+  return `<p class="n"><b>${N(n)}</b> ${n === 1 ? "visit" : "visits"} started in the last 30 minutes</p>${list.length ? `<ul>${list.join("")}</ul>` : `<p class="q">Nobody has arrived in the last hour.</p>`}<p class="q">Checked at ${new Date(now).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", second: "2-digit" })}</p>`;
 }
 // Which topics people tap and read most, best first, for the buttons on the front page. Only the order leaves here, never
 // the numbers. It counts the two weeks ending yesterday, so the buttons change at most once a day.
@@ -136,12 +154,14 @@ export async function statsPage(req, env, url) {
       return go("/stats", cookieIs(key, STAY / 1000));
     }
   }
+  if (!inside && url.searchParams.has("now")) return new Response("", { status: 403 });
   if (!inside) return url.pathname === "/stats" ? ask() : go("/stats");
   if (url.pathname === "/stats.csv") {
     const { results } = await db.prepare("SELECT * FROM stats WHERE k <> 'hits' ORDER BY day, k, n DESC").all();
     const cell = s => `"${String(s).replace(/^[=+\-@\t]/, "'$&").replaceAll('"', '""')}"`;
     return new Response("day,what,which,count\n" + results.map(r => [r.day, cell(r.k), cell(r.v), r.n].join(",")).join("\n"), { headers: { "content-type": "text/csv;charset=utf-8", "content-disposition": 'attachment; filename="good-news-numbers.csv"', "cache-control": "no-store" } });
   }
+  if (url.searchParams.has("now")) return new Response(await rightNow(env), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
   return numbers(env, url);
 }
 
@@ -172,8 +192,9 @@ async function numbers(env, url) {
   const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
 h2{margin:34px 0 8px;font-size:24px}.q{color:#5d584d;font-size:16px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.g a{padding:9px 14px;min-height:24px;border:1.5px solid #d9d1bc;border-radius:99px;color:#1b1a17;text-decoration:none;font-size:16px}.g a[aria-current]{background:#1b1a17;color:#fff;border-color:#1b1a17}
 table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}td,th{padding:8px 6px;border-bottom:1px solid #e6dfcd;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}th{font-size:14px;color:#5d584d;font-weight:600}.r i{display:block;height:4px;border-radius:0 4px 4px 0;background:#257de0;margin-top:5px}.w{overflow-x:auto}
-svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg text{font:12px -apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:#5d584d}.k{display:flex;gap:18px;font-size:15px;color:#5d584d}.k span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#257de0}.k span+span::before{background:#f47230}#say{min-height:1.5em;font-size:16px;margin:4px 0}</style>
+svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg text{font:12px -apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:#5d584d}.k{display:flex;gap:18px;font-size:15px;color:#5d584d}.k span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#257de0}.k span+span::before{background:#f47230}.now{border:2px solid #1b1a17;border-radius:14px;padding:14px 16px;margin:14px 0}.now h2{margin:0;font-size:22px}.now p{margin:6px 0}.now .n b{font:700 30px/1.15 Georgia,serif}.now ul{list-style:none;margin:8px 0;padding:0;font-size:16px;line-height:1.4}.now li{padding:8px 0;border-top:1px solid #e6dfcd}#say{min-height:1.5em;font-size:16px;margin:4px 0}</style>
 <p class="q">Counting began ${nice(first, { month: "long", day: "numeric", year: "numeric" })}. Days are Ohio days.${late}</p>
+<section class="now"><h2>Right now</h2><div id="now">${await rightNow(env)}</div></section>
 <div class="tt">${tile(N(get(t, "people")), "readers today", `${N(get(shift(t, -1), "people"))} yesterday`)}${tile(N(sum("week", monday(t))), "different readers this week", `${N(sum("week", shift(monday(t), -7), shift(monday(t), -1)))} last week`)}${tile(N(sum("month", month)), `different readers in ${nice(t, { month: "long" })}`)}${tile(N(last("readers")), "newsletter readers")}</div>
 <nav class="g" aria-label="How far back">${RANGES.map(([n, s]) => `<a href="?days=${n}"${n === range ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav>
 <h2 style="margin-top:20px">Readers each day</h2>${chart(days)}
@@ -182,7 +203,8 @@ ${table("How they got here", ways)}<p class="q">“Direct” means they typed th
 <h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
 <h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
 <p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">Tap “Don’t count my visits” once in each browser you use.</p><h2>Postcards</h2><p class="q">${mail ? `${N(mail)} waiting for your yes or no.` : "None waiting."} Nothing shows until you say yes.</p><p><a class="b" href="/desk">Open the postcard desk</a></p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
-  return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}`);
+  return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}
+const box=document.getElementById('now'),look=async()=>{if(document.visibilityState!=='visible')return;try{const r=await fetch('/stats?now');if(r.ok&&!r.redirected)box.innerHTML=await r.text()}catch{}};setInterval(look,15000);document.addEventListener('visibilitychange',look)`);
 }
 // Bars, one a day; long ranges are grouped by week or month (then a bar is the daily average).
 function chart(days) {

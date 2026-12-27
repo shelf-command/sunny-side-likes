@@ -299,5 +299,5 @@ button,.b{display:inline-block;font:600 18px/1.2 inherit;font-size:18px;min-heig
 textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;margin:8px 0;border:1.5px solid #8d8674;border-radius:12px}.s{display:flex;gap:12px;padding:12px 0;border-top:1px solid #e6dfcd}.s input{width:24px;height:24px;flex:none;margin:2px 0}small{color:#5d584d}.said{background:#f5f1e6;padding:14px 16px;border-radius:12px}iframe{width:100%;height:700px;border:1.5px solid #e6dfcd;border-radius:12px;box-sizing:border-box}
 </style><main><h1>${title}</h1>${body}</main>${script && `<script nonce="${nonce}">${script}</script>`}</html>`, { status, headers: {
     "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff",
-    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + (nonce && `; script-src 'nonce-${nonce}'`) } });
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + (nonce && `; script-src 'nonce-${nonce}'; connect-src 'self'`) } });
 }
