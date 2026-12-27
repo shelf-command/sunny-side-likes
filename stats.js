@@ -19,7 +19,7 @@ const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOStrin
 const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "map"], ACTS = ["dial", "nib", "booth", "ship", "jack", "tomb", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "chess", "map"], ACTS = ["dial", "nib", "booth", "ship", "jack", "tomb", "chess", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb|facebook|meta platforms/i;
@@ -79,7 +79,7 @@ export async function hit(req, env, published) {
   sofar.n = done[0].results[0].n;
   if (came) await env.DB.batch([forget(env), env.DB.prepare("INSERT INTO arrivals (at, n, how) VALUES (?, ?, ?)").bind(Date.now(), times, came)]);
   // A call to the BBS or a visit to one of the shared games puts a pin on the callers' map.
-  if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack", "tomb"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
+  if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack", "tomb", "chess"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
   return [200, {}];
 }
 const HOUR = 3600e3;
@@ -172,7 +172,7 @@ async function readersPage(env) {
 // ---- The page
 const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 async function numbers(env, url) {

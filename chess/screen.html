@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chess by Phone Call: And Now, Good News BBS</title><meta name="description" content="Bulletin board chess. Make a move, hang up, and call back to see what the other caller did. Or play the house. Free, with no sign-up."><link rel="canonical" href="https://andnowgoodnews.com/chess"><meta property="og:title" content="Chess by Phone Call"><meta property="og:description" content="Make a move, hang up, and call back to see what they did. Free, with no sign-up."><meta property="og:url" content="https://andnowgoodnews.com/chess"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#10261b;--ink:#dff7df;--acc:#ffd76a;--lite:#8fbf97;--dark:#467c58}body.out{--bg:#2a2a30;--ink:#ececf2}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:min(calc((100vw - 18px)/20.7),23px)/1.3 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;overflow-x:clip}
+main{width:34ch;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 0 24px}
+h1{font:inherit;font-weight:700;margin:0;color:var(--acc)}h1:focus{outline:0}p{margin:9px 0 0;overflow-wrap:break-word}
+.row{display:flex;justify-content:space-between;gap:1ch}.row span+span{text-align:right;flex:none}.a{color:var(--acc)}.b{font-weight:700}.big{font-weight:700;font-size:1.2em;color:var(--acc)}
+.say{margin-top:10px;padding:8px 1ch;border:2px dashed var(--acc)}.art{display:flex;justify-content:center;margin-top:9px}.art svg{width:16%}.how{display:grid;grid-template-columns:5ch 1fr;gap:1ch;align-items:start;margin-top:9px}.how p{margin:0}
+pre{margin:9px 0 0;font:inherit;line-height:1.12}
+button{display:block;width:100%;min-height:50px;margin:9px 0 0;padding:9px 1ch;font:inherit;font-weight:700;text-align:left;color:var(--bg);background:var(--ink);border:0;border-radius:0;cursor:pointer;touch-action:manipulation}
+button.q{background:transparent;color:var(--ink);border:2px solid var(--ink);font-weight:400}button.hot{background:var(--acc);color:#1c1405}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 1ch}main.wait{opacity:.6}
+input{width:100%;min-height:50px;margin-top:9px;padding:6px 1ch;font:inherit;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:0;text-transform:uppercase}
+.bd{display:grid;position:relative;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));aspect-ratio:1;margin:8px 0 1.1em;border:2px solid var(--ink);user-select:none;-webkit-user-select:none}
+.bd button{position:relative;margin:0;padding:0;min-height:0;width:auto;background:var(--dark);display:flex;align-items:center;justify-content:center;min-width:0}.bd .l{background:var(--lite)}
+.bd svg{width:92%;height:92%;pointer-events:none}.bd button:focus-visible{outline-offset:-3px;z-index:1}
+.bd .was{box-shadow:inset 0 0 0 4px #ffd76a99}.bd .on{background:var(--acc)}.bd .chk{background:#d9604c}
+.bd .go::after{content:"";position:absolute;inset:36%;background:#10261b;border:2px solid #ffd76a}.bd .go.p::after{inset:0;background:none;border:5px solid #ffd76a}
+.bd i{position:absolute;font-size:max(11px,.55em);line-height:1;font-style:normal;font-weight:400;color:var(--ink);pointer-events:none}.bd i.f{left:0;right:0;text-align:center;bottom:-1.35em}.bd i.k{right:calc(100% + 3px);top:0;bottom:0;margin:auto;height:1em}
+.st{min-height:2.7em;margin-top:8px;font-weight:700;color:var(--acc)}.mv{margin-top:6px;font-size:.92em}
+</style></head><body><main id="m"><h1>Chess by Phone Call</h1><p>Dialing... If nothing happens, this game needs JavaScript turned on.</p><p><a style="color:inherit" href="/bbs">Back to the BBS</a></p></main>
+<script id="E">/*ENGINE*/</script>
+<script>
+{
+/*WORDS*/
+const API='https://go.andnowgoodnews.com/chess',m=document.getElementById('m');
+let awake=null,S=null,msg='',keys={},busy=false,code='',turn=0,invite=(location.hash.match(/^#([A-HJ-NP-Z2-9]{6})$/i)||[])[1]||'';
+// The same call-back code as the other shared games, so a caller has one handle for all of them.
+try{code=localStorage.getItem('ship-code')||''}catch{}
+const AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>AZ[b%32]).join(''),shown=c=>c.match(/.{4}/g).join('-'),bbs=()=>{location.href='/bbs'};
+const ask=body=>fetch(API,{method:'POST',body:JSON.stringify({key:code,...body}),signal:AbortSignal.timeout?.(12000)});
+async function call(cmd,a,next,extra){if(busy)return;busy=true;const dim=setTimeout(()=>m.classList.add('wait'),350);let o,ok=false;
+  try{const q=await ask({do:cmd,a,...extra});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
+  clearTimeout(dim);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);if(o.games)S=o;msg=o.msg||'';next(o)}
+function trouble(o,cmd,a,next,extra){page('LINE TROUBLE','out');say(o.t||'Something went wrong on our end.');if(o.error=='unknown')return code='',void btn('START OVER',start);if(o.error=='taken'||o.error=='name')return btn('PICK ANOTHER NAME',()=>start());
+  // A move may have arrived even though the answer didn't, so look at the board again instead of sending it twice.
+  btn('REDIAL',()=>S?Array.isArray(a)&&cmd!='cancel'?call('game',[a[0]],land):home():call(cmd,a,next,extra),'hot');btn('BACK TO THE BBS',bbs,'q')}
+const el=(t,c,x,p=m)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;p.append(e);return e},say=(x,c,p)=>el('p',c,x,p);
+const btn=(x,f,c,k,p=m)=>{const b=el('button',c||'',x,p);b.onclick=f;if(k)keys[k]=f;return b};
+const row=(a,b,c,p)=>{const d=el('div','row '+(c||''),null,p);el('span','',a,d);el('span','',b,d);return d};
+function page(t,cls){turn++;m.textContent='';keys={};document.body.className=cls||'';const h=el('h1','',t);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0);if(msg){say(msg,'say').setAttribute('role','status');msg=''}}
+
+// ---- The pieces, drawn in blocks. o is a cut that shows the outline color.
+const PIX={p:'...........|....###....|...#####...|...#####...|....###....|...#####...|....###....|....###....|...#####...|..#######..|..#######..',r:'..##.#.##..|..#######..|..#######..|...#####...|...#####...|...#####...|...#####...|...#####...|..#######..|.#########.|.#########.',n:'....#.#....|....####...|...######..|..##o#####.|.#########.|.####.####.|..#...####.|.....#####.|....#####..|...#######.|..########.',b:'.....#.....|....###....|...###o#...|..###o###..|..##o####..|..#######..|...#####...|....###....|...#####...|..#######..|.#########.',q:'#...#.#...#|#...#.#...#|##.##.##.##|##.#####.##|.#########.|.#########.|..#######..|...#####...|..#######..|.#########.|.#########.',k:'.....#.....|....###....|.....#.....|.###.#.###.|###########|###########|.####o####.|..#######..|...#####...|..#######..|.#########.'},SVG={};
+for(const k in PIX){const R=PIX[k].split('|');let f='',o='';for(let y=-1;y<12;y++)for(let x=-1;x<12;x++){const at=(i,j)=>(R[j]||'')[i],c=at(x,y),d=`M${x+1} ${y+1}h1v1h-1z`;if(c=='#')f+=d;else if(c=='o'||[-1,0,1].some(i=>[-1,0,1].some(j=>at(x+i,y+j)=='#')))o+=d}
+  for(const w of[1,0])SVG[w?k.toUpperCase():k]=`<svg viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="${w?'#0b1a12':'#d9f2dc'}" d="${o}"/><path fill="${w?'#fffbe8':'#0b1a12'}" d="${f}"/></svg>`}
+const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},LINES=['Good luck!','Good move.','Nice one!','Oops.','Let me think.','Good game.','Thank you.','Back tomorrow.'];
+
+// ---- Coming aboard
+let w1=FIRST[Math.random()*FIRST.length|0],w2=SECOND[Math.random()*SECOND.length|0];const another=(L,w)=>{let x;do x=L[Math.random()*L.length|0];while(x==w);return x};
+function start(){page('AND NOW, GOOD NEWS BBS');el('div','art').innerHTML=['r','n','b','Q','K','P'].map(p=>SVG[p]).join('');say('CHESS BY PHONE CALL','a b');say(invite?'A friend has invited you to a game. Pick a handle and you are in.':'Make a move, hang up, and call back to see what the other caller did.');
+  say('Your handle, for all to see. The other caller sees your state, too:');say(w1+' '+w2,'big');btn('CHANGE FIRST WORD',()=>{w1=another(FIRST,w1);start()},'q');btn('CHANGE SECOND WORD',()=>{w2=another(SECOND,w2);start()},'q');btn('SIT DOWN',join,'hot');if(!invite)btn('JUST PLAY THE HOUSE',house);btn('I HAVE A CALL-BACK CODE',recall,'q');btn('BACK TO THE BBS',bbs,'q')}
+function join(){code=newCode();call('join',0,()=>{const k=keep();page('WELCOME, '+S.name);say('No email, no password, no sign-up.');codeBox(k);btn('CONTINUE',begin,'hot')},{name:w1+' '+w2})}
+const keep=()=>{try{localStorage.setItem('ship-code',code);return localStorage.getItem('ship-code')==code}catch{return false}};
+function codeBox(k=true){say(k?'This phone will remember you. To play from another phone, or if this one forgets, use your call-back code:':'This browser will not remember you, so write down your call-back code:');say(shown(code),'big');say('It works for all the shared games. Keep it to yourself. Anyone with it can play as you.');const b=btn('COPY THE CODE',()=>copy(shown(code),b),'q')}
+async function copy(t,b){try{await navigator.clipboard.writeText(t);b.textContent='COPIED'}catch{b.textContent='PRESS AND HOLD TO COPY'}}
+function myCode(){page('YOUR CALL-BACK CODE');row('Your handle:',S.name);codeBox();btn('BACK',menu)}
+function typed(title,line,n,hint,go,back,label){page(title);say(line);const i=el('input');i.maxLength=n+4;i.autocomplete='off';i.autocapitalize='characters';i.spellcheck=false;i.placeholder=hint;i.setAttribute('aria-label',title);const f=()=>go(i.value.toUpperCase().replace(/[^A-Z0-9]/g,''));btn(label,f,'hot');btn('BACK',back,'q');i.onkeydown=e=>{if(e.key=='Enter')f()}}
+function recall(){typed('CALL-BACK CODE','Type the 12 letters and numbers.',12,'XXXX-XXXX-XXXX',c=>{if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){msg='That code should be 12 letters and numbers.';return recall()}code=c;call('hello',0,()=>{keep();begin()})},start,'CALL BACK')}
+const begin=()=>{const c=invite;invite='';if(!c)return menu();history.replaceState(null,'',location.pathname);call('code',c,land)};
+const home=()=>code?call('list',0,menu):start(),land=o=>o.game?table(o.game):menu();
+
+// ---- The menu
+const who=f=>f.name+(f.st?', '+f.st:''),left=t=>{const h=Math.ceil(t/36e5);return h>=48?`${Math.floor(h/24)} days`:h>1?`${h} hours`:'under an hour'};
+function menu(){keep();page('CHESS BY PHONE CALL');row(S.name,`${S.w} won, ${S.l} lost`,'b');let n=0;const key=()=>++n<10?String(n):'';
+  for(const g of S.over){const k=key();btn(`[${k}] IT'S OVER: ${g.foe.name}`,()=>call('game',[g.id],land),'hot',k)}
+  for(const g of S.asked){const k=key();btn(`[${k}] REMATCH? ${g.foe.name} WANTS ANOTHER GAME`,()=>{page('A REMATCH?');say(`${who(g.foe)} would like to play you again.`);btn('YES, PLAY',()=>call('again',[g.id],land),'hot');btn('NO, THANKS',()=>call('cancel',[g.id],menu));btn('LATER',menu,'q')},'hot',k)}
+  for(const g of S.games){const k=key();btn(`[${k}] ${g.turn?'YOUR MOVE':'WAITING'}: ${who(g.foe)}`+(g.off?' (offers a draw)':g.turn?` (${left(g.left)} left)`:''),()=>call('game',[g.id],land),g.turn?'hot':'q',k)}
+  for(const g of S.waiting)say(g.code?`Game for a friend: code ${g.code}`:g.again?'Rematch offered. Waiting for a yes.':'Your game is on the board, waiting for a caller.','a'),btn(g.code?'SEND THE CODE AGAIN':'TAKE IT DOWN',()=>g.code?friend(g.code,g.id):call('cancel',[g.id],menu),'q');
+  btn('[P] PLAY A CALLER',()=>call('play',0,land),n?'':'hot','p');btn('[F] PLAY A FRIEND',pals,'','f');btn(`[H] PLAY THE HOUSE${H()?' (GAME WAITING)':''}`,house,'','h');btn('[T] TOP 10',()=>call('board',0,top),'','t');btn('[W] HOW IT WORKS',()=>how(menu),'q','w');btn('[B] MY CALL-BACK CODE',myCode,'q','b');btn('[G] GOODBYE: HANG UP',bye,'','g')}
+function pals(){page('PLAY A FRIEND');say('Start a game and send your friend the code. Or type the code they sent you.');btn('START A GAME',()=>call('friend',0,o=>o.code?friend(o.code):menu()),'hot');btn('I HAVE A CODE',()=>typed('GAME CODE','Type the 6 letters and numbers.',6,'XXXXXX',c=>call('code',c,land),pals,'JOIN THE GAME'));btn('BACK',menu,'q')}
+function friend(c,id){const link='https://andnowgoodnews.com/chess#'+c,t=`Let's play chess, one move at a time. Open ${link}`;page('SEND THIS TO YOUR FRIEND');say('Your game code:');say(c,'big');say(`Or send them this link: andnowgoodnews.com/chess#${c}`);say('Your friend has White and moves first. The code works for two weeks.');
+  if(navigator.share)btn('SEND IT',()=>navigator.share({text:t}).catch(()=>{}),'hot');const b=btn('COPY THE MESSAGE',()=>copy(t,b),navigator.share?'q':'hot');if(id)btn('TAKE THE GAME DOWN',()=>call('cancel',[id],menu),'q');btn('BACK TO THE MENU',home)}
+
+// ---- The board. g is a game, against a caller or the house.
+const flip=i=>63-i;
+function tale(mv){let s=START;const names=[];for(const x of mv){names.push(san(s,x));s=play(s,x)}return{s,names}}
+function lines(names){const L=[];for(let i=0;i<names.length;i+=2)L.push(`${i/2+1}. ${names[i]}${names[i+1]?' '+names[i+1]:''}`);return L}
+function outcome(g){const w=g.won==g.me,f=g.foe.name;return{mate:w?'CHECKMATE! You win!':`Checkmate. ${f} wins.`,late:g.won?w?`${f} ran out of time. You win!`:'Your three days ran out, so the game is lost.':'Time ran out, but with too few pieces to win. A draw.',quit:w?`${f} gave up. You win!`:`You gave up. ${f} wins.`,off:'This game was called off early, so nobody won or lost.',stale:'Stalemate: no legal move, but no check. A draw.',bare:'Too few pieces left for either side to win. A draw.',three:'The same position came up three times. A draw.',fifty:'Fifty moves each with no capture and no pawn moved. A draw.',agree:'You both agreed to a draw.'}[g.how]}
+function table(g){const said=msg;msg='';page('CHESS');const me=turn,here=()=>me==turn,T=tale(g.mv),yes=()=>!g.over&&g.s.t==g.me&&!thinking;let pick=null,want=null,trial=null,thinking=false,spot=g.me=='w'?52:12,cap=null;
+  row(who(g.foe),g.foe.house?'(house)':g.foe.w+g.foe.l+g.foe.d?`${g.foe.w} won, ${g.foe.l} lost`:'','b');const bd=el('div','bd'),st=el('div','st'),talk=el('div'),mv=el('p','mv'),pan=el('div'),sq=[];bd.setAttribute('role','group');bd.setAttribute('aria-label','Chess board');st.setAttribute('role','status');
+  for(let n=0;n<64;n++){const i=g.me=='w'?n:flip(n),b=el('button',(i%8+(i>>3))%2?'':'l',null,bd);sq[i]=b;b.onclick=()=>tap(i);b.onfocus=()=>{sq[spot].tabIndex=-1;spot=i;b.tabIndex=0};
+    b.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];if(!d)return;e.preventDefault();const t=n+d;if(t>=0&&t<64&&!(Math.abs(d)==1&&t>>3!=n>>3))bd.children[t].focus()}}
+  function paint(){const s=trial||g.s,L=yes()&&!trial?legal(g.s):[],last=trial?want:g.mv.at(-1),red=inCheck(s)?s.b.indexOf(s.t=='w'?'K':'k'):-1;
+    for(let i=0;i<64;i++){const b=sq[i],p=s.b[i],n=g.me=='w'?i:flip(i),go=pick!=null&&L.some(x=>x[0]==pick&&x[1]==i);b.innerHTML=(p=='.'?'':SVG[p])+(n>>3==7?`<i class="f">${square(i)[0]}</i>`:'')+(n%8==0?`<i class="k">${square(i)[1]}</i>`:'');b.tabIndex=i==spot?0:-1;
+      b.className=((i%8+(i>>3))%2?'':'l')+(i==pick?' on':'')+(i==red?' chk':'')+(last&&(last[0]==i||last[1]==i)?' was':'')+(go?' go'+(p=='.'?'':' p'):'');b.setAttribute('aria-label',square(i)+(p=='.'?', empty':`, ${p<'a'?'white':'black'} ${NAME[p.toLowerCase()]}`)+(i==pick?', picked up':go?', can move here':''))}
+    const W=g.me=='w'?'White':'Black',n=T.names.length,just=n?T.names[n-1]:'';
+    st.textContent=cap?cap:g.over?outcome(g):trial?'Send this move?':thinking?`${g.foe.name} is thinking...`:g.s.t==g.me?`${red>=0?'You are in check! ':''}Your move. You have ${W}.`+(just?` They played ${just}.`:''):`You played ${just||'nothing yet'}. Waiting for ${g.foe.name}.`;if(!just&&g.s.t!=g.me&&!thinking&&!g.over)st.textContent=`${g.foe.name} has White and moves first.`;
+    talk.textContent='';if(g.say?.foe!=null)say(`${g.foe.name}: "${LINES[g.say.foe]}"`,'',talk);if(g.say?.me!=null)say(`You: "${LINES[g.say.me]}"`,'',talk);
+    mv.textContent=n?lines(T.names).slice(-3).join('  '):'';panel()}
+  function panel(){pan.textContent='';keys={};const B=(x,f,c,k,p=pan)=>btn(x,f,c,k,p);
+    if(want&&!trial){say('Your pawn made it across! Turn it into a:','',pan);const d=el('div','two','',pan);for(const[q,x]of[['q','QUEEN'],['r','ROOK'],['b','BISHOP'],['n','KNIGHT']])B(x,()=>aim([want[0],want[1],q]),q=='q'?'hot':'',0,d);B('TAKE IT BACK',drop,'q');return}
+    if(trial){B('SEND THIS MOVE',send,'hot','s');B('TAKE IT BACK',drop,'q','t');return}
+    if(g.off=='foe'&&!g.over){say(`${g.foe.name} offers a draw.`,'say',pan);const d=el('div','two','',pan);B('ACCEPT IT',()=>act('draw'),'',0,d);B('PLAY ON',()=>act('nodraw'),'',0,d)}
+    if(g.off=='me'&&!g.over)say('You have offered a draw.','',pan);
+    if(g.over){if(!g.foe.house&&!g.counted&&g.how!='off')say('Only three games a week with the same caller count toward the top 10, so this one was just for fun.','',pan);
+      g.foe.house?B('[N] NEW GAME',house,'hot','n'):B('[R] ASK FOR A REMATCH',()=>call('again',[g.id],land),'hot','r')}
+    if(g.foe.house&&!g.over&&g.mv.length>(g.me=='w'?0:1)&&!thinking)B('[U] UNDO MY LAST MOVE',undo,'q','u');
+    if(!g.foe.house&&!g.over){if(g.s.t!=g.me)say('You can hang up now. The game will wait. If they are on the line, their move shows here by itself.','',pan);else say(`You have ${left(g.left)} to move.`,'',pan);B('[S] SAY SOMETHING',chat,'q','s')}
+    if(g.mv.length)B('[A] ALL THE MOVES',()=>{page('ALL THE MOVES');for(const x of lines(T.names))say(x);btn('BACK TO THE BOARD',()=>g.foe.house?table(g):call('game',[g.id],land),'hot')},'q','a');
+    if(!g.over)B(g.foe.house?'[Q] GIVE UP':'[Q] DRAW OR GIVE UP',quit,'q','q');B('[M] MENU',()=>code?home():start(),'','m')}
+  function drop(){pick=want=trial=null;paint()}
+  function tap(i){if(!yes()||trial)return;cap=null;const p=g.s.b[i];if(pick!=null&&i!=pick){const L=legal(g.s).filter(x=>x[0]==pick&&x[1]==i);if(L.length>1){want=[pick,i];return paint()}if(L.length)return aim(L[0])}want=null;pick=pick==i||p=='.'||p<'a'!=(g.me=='w')?null:i;paint();
+    if(pick!=null&&!legal(g.s).some(x=>x[0]==pick)){st.textContent=inCheck(g.s)?'You are in check, and that piece can\'t help.':'That piece can\'t move right now.'}}
+  // A move to another caller can't be taken back once sent, so it is shown first. The house doesn't mind.
+  function aim(x){want=x;pick=null;if(g.foe.house){want=null;return hmove(x)}trial=play(g.s,x);paint()}
+  const send=()=>call('move',[g.id,g.mv.length,...want],land),act=(d,...x)=>call(d,[g.id,...x],land);
+  function chat(){page('SAY SOMETHING');say(`To ${g.foe.name}:`);const d=el('div','two');LINES.forEach((t,i)=>btn(t,()=>act('say',i),'q',0,d));btn('BACK',()=>table(g))}
+  function quit(){page(g.foe.house?'GIVE UP?':'DRAW OR GIVE UP');if(!g.foe.house){say('Offer a draw if neither of you seems able to win. The game goes on until they answer.');btn('OFFER A DRAW',()=>act('draw'));say(g.mv.length<10?'The game has barely started. If you stop now, it is called off and nobody loses.':`If you give up, ${g.foe.name} wins.`)}btn('GIVE UP',()=>{if(!g.foe.house)return act('resign');H(null);code?home():start()});btn('KEEP PLAYING',()=>table(g),'hot')}
+
+  // The house thinks on this phone.
+  function hmove(x){T.names.push(san(g.s,x));g.mv.push(x);g.s=play(g.s,x);settle();pick=null;paint();if(!g.over&&g.s.t!=g.me)reply()}
+  function settle(){let s=START,seen=[keyOf(s)];for(const x of g.mv){s=play(s,x);if(!s.h)seen=[];seen.push(keyOf(s))}g.seen=seen;const e=ending(s,seen);if(e){g.over=true;g.how=e.how;g.won=e.won}H({lv:g.lv,me:g.me,mv:g.mv,over:g.over})}
+  async function reply(){thinking=true;paint();const t0=Date.now(),n=g.mv.length;let x;try{x=await ponder(g.s,g.seen,HOUSE[g.lv].o)}catch{x=think(g.s,g.seen,{...HOUSE[g.lv].o,ms:500})}await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-t0))));if(!here()||g.mv.length!=n)return;thinking=false;hmove(x)}
+  function undo(){g.mv.splice(g.mv.length-(g.s.t==g.me?2:1));table(open(H({lv:g.lv,me:g.me,mv:g.mv})))}
+  if(said)cap=said;
+  if(g.foe.house){settle();paint();if(!g.over&&g.s.t!=g.me)reply();return}
+  paint();if(g.over||g.s.t==g.me)return;
+  // While the other caller may be on the line, look for their move: often at first, then less, then not at all.
+  // Coming back to the page after a while looks right away.
+  awake=()=>{if(here()&&!busy)call('game',[g.id],land)};const t0=Date.now();(async function watch(){for(;;){const gone=Date.now()-t0;if(gone>9e5)return;await new Promise(r=>setTimeout(r,gone<12e4?5e3:gone<3e5?12e3:3e4));if(!here())return;if(document.hidden||busy)continue;
+    try{const q=await ask({do:'look',a:[g.id,g.v]}),o=await q.json();if(!here()||busy)return;if(q.ok&&o.game)return table(o.game);if(q.ok&&o.games)return S=o,menu()}catch{}}})()}
+// ---- The house
+let own;function H(v){if(v!==undefined){own=v;try{v?localStorage.setItem('chess-house',JSON.stringify(v)):localStorage.removeItem('chess-house')}catch{}return v}if(own===undefined)try{const o=JSON.parse(localStorage.getItem('chess-house'));let s=START;for(const x of o.mv){if(!legal(s).some(y=>y.join()==x.join()))throw 0;s=play(s,x)}own=HOUSE[o.lv]&&'wb'.includes(o.me)?o:null}catch{own=null}return own&&!own.over?own:null}
+const open=o=>{const mv=[...o.mv];return{lv:o.lv,me:o.me,mv,s:tale(mv).s,foe:{name:HOUSE[o.lv].name,house:true}}};
+let brain;function ponder(...a){return new Promise((ok,no)=>{brain?.terminate();brain=new Worker(URL.createObjectURL(new Blob([document.getElementById('E').textContent+'\nonmessage=e=>postMessage(think(...e.data))'],{type:'text/javascript'})));const t=setTimeout(()=>no(brain.terminate()),6e3);brain.onmessage=e=>{clearTimeout(t);ok(e.data)};brain.onerror=e=>{e.preventDefault?.();clearTimeout(t);no()};brain.postMessage(a)})}
+function house(){page('PLAY THE HOUSE');say('No waiting, and no other caller. These games stay on this phone and don\'t count toward the top 10.');const o=H();if(o)btn(`FINISH YOUR GAME WITH ${HOUSE[o.lv].name}`,()=>table(open(o)),'hot');
+  HOUSE.forEach((h,i)=>{btn(`[${i+1}] ${h.name}: ${h.how.toUpperCase()}`,()=>side(i),o?'':i?'':'hot',String(i+1));say(h.t)});btn('[W] HOW IT WORKS',()=>how(house),'q','w');btn('BACK',()=>code?home():start(),'q')}
+function side(i){page(HOUSE[i].name);say('White moves first. Which would you like?');const go=me=>table(open(H({lv:i,me,mv:[]})));btn('WHITE',()=>go('w'),'hot');btn('BLACK',()=>go('b'));btn('SURPRISE ME',()=>go(Math.random()<.5?'w':'b'),'q');btn('BACK',house,'q')}
+
+// ---- The rest
+function top(o){page('TOP 10');say('Won, lost and drawn against other callers.');if(!o.top.length)say('Nobody yet. Win one game and the top spot is yours.','say');o.top.forEach((r,i)=>{const d=row(`${String(i+1).padStart(2)}. ${who(r)}`,`${r.w}-${r.l}-${r.d}`,r.me?'a b':'');if(r.me)d.setAttribute('aria-current','true')});
+  if(!o.top.some(r=>r.me))say(`You: ${o.mine.w} won, ${o.mine.l} lost, ${o.mine.d} drawn.`);if(o.hide)say('Your state is hidden.');else if(o.st)say(`You are listed as calling from ${o.st}. Only the state shows, never the city.`);btn('BACK',menu);if(o.hide||o.st)btn(o.hide?'SHOW MY STATE':'HIDE MY STATE',()=>call('state',o.hide,top),'q')}
+function how(back){page('HOW IT WORKS');for(const t of ['1. Tap one of your pieces. The squares it can go to light up. Tap one of those to move.','2. Playing a caller, you get one last look before you send the move. After that it can\'t be taken back.','3. Then hang up. Each of you has three days for every move. Miss it and you lose the game.','4. If you are both on the line, moves show up within a few seconds, so you can finish in one sitting.','5. You can have five games going at once.'])say(t);
+  say('HOW THE PIECES MOVE','a b');for(const[p,t]of[['P','PAWN: one square forward, or two from its first square. It captures one square ahead on a slant. If it gets all the way across, it becomes a stronger piece.'],['N','KNIGHT: two squares one way and one to the side. It can jump over others.'],['B','BISHOP: any distance on a slant.'],['R','ROOK: any distance straight.'],['Q','QUEEN: any distance, straight or on a slant.'],['K','KING: one square any way. If he is attacked, that is check, and you must save him. If you can\'t, it is checkmate and the game is over.']]){const d=el('div','how');d.innerHTML=SVG[p];say(t,'',d)}
+  say('CASTLING: once a game, if neither has moved and the way is clear and safe, tap your king and then the square two over. The rook hops to his other side.');say('The other special rules, like capturing a pawn in passing, light up by themselves when they are allowed.');btn('BACK',back,'hot')}
+function bye(){const n=S.games.filter(g=>g.turn).length;page('GOODBYE, '+S.name,'out');say(n?`It is still your move in ${n} game${n==1?'':'s'}.`:S.games.length?'All your moves are made. Now they have something to think about.':'Call back any time for a game.');say('Somewhere, another caller is looking at the board...','a');el('pre','','\n+++\nATH\nNO CARRIER');btn('[C] CALL BACK NOW',home,'q','c');btn('BACK TO THE BBS',bbs)}
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const f=keys[e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake?.()});
+addEventListener('hashchange',()=>{const c=(location.hash.match(/^#([A-HJ-NP-Z2-9]{6})$/i)||[])[1];if(c){invite=c;code?call('hello',0,begin):start()}});
+code?call('hello',0,begin):start();
+}</script><script src="count.js" defer></script><script>addEventListener('load',()=>window.count?.({a:'chess'}))</script></body></html>

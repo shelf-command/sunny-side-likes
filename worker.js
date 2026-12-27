@@ -5,12 +5,14 @@
 //   POST /ship  a move in Space Ship of Death, see ship.js
 //   POST /jack  a move in blackjack, see jack.js
 //   POST /tomb  a move in the Tomb of King Tut, see tomb.js
+//   POST /chess chess between callers, see chess.js
 //   POST /card  a postcard from a caller, and /cards, /desk: see cards.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
 import { LETTER_SCHEMA, confirm, issuePage, join, line, missing, sorry, weekly } from "./letter.js";
 import { SHIP_SCHEMA, ship, tidy } from "./ship.js";
 import { JACK_SCHEMA, jack } from "./jack.js";
 import { TOMB_SCHEMA, tomb } from "./tomb.js";
+import { CHESS_SCHEMA, chess, tidyChess } from "./chess.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
 import { CARD_SCHEMA, card, cards, desk, oneCard, tidyCards } from "./cards.js";
 import { STATS_SCHEMA, daily, day, forget, hit, statsPage, popular } from "./stats.js";
@@ -20,7 +22,7 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS stories_d ON stories (d)",
   "CREATE TABLE IF NOT EXISTS likes (story TEXT NOT NULL, me TEXT NOT NULL, net TEXT NOT NULL, PRIMARY KEY (story, me)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS salt (one INTEGER PRIMARY KEY CHECK (one = 1), v TEXT NOT NULL)",
-  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA, ...JACK_SCHEMA, ...TOMB_SCHEMA, ...MAP_SCHEMA, ...CARD_SCHEMA,
+  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA, ...JACK_SCHEMA, ...TOMB_SCHEMA, ...CHESS_SCHEMA, ...MAP_SCHEMA, ...CARD_SCHEMA,
 ];
 let ready, salt, news = { at: 0, map: new Map() }, tops = new Map();
 
@@ -95,7 +97,7 @@ export default {
       await (ready ??= setup(env.DB));
       await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
     };
-    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env)]))])).filter(r => r.status === "rejected");
+    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env), tidyChess(env)]))])).filter(r => r.status === "rejected");
     if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
   },
   async fetch(req, env) {
@@ -117,6 +119,7 @@ export default {
       else if (req.method === "POST" && url.pathname === "/ship") out = from === site ? await ship(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/jack") out = from === site ? await jack(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/tomb") out = from === site ? await tomb(req, env, network) : [403, { error: "only from the page" }];
+      else if (req.method === "POST" && url.pathname === "/chess") out = from === site ? await chess(req, env, network) : [403, { error: "only from the page" }];
       else if (["GET", "POST"].includes(req.method) && ["/stats", "/stats.csv"].includes(url.pathname)) return await statsPage(req, env, url).catch(sorry);
       else if (req.method === "POST" && url.pathname === "/join") out = from === site ? await join(req, env, network) : [403, { error: "only from the page" }];
       else if (["GET", "POST"].includes(req.method) && url.pathname === "/confirm") return await confirm(req, env, url).catch(sorry);
