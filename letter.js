@@ -65,7 +65,8 @@ async function tell(env, k, subject, text) {
 // A state for the US, a country elsewhere: Cloudflare's best guess from the connection.
 export function placeOf(c = {}) {
   const name = c.country === "US" ? c.region : c.country && !["XX", "T1"].includes(c.country) ? new Intl.DisplayNames("en", { type: "region" }).of(c.country) : "";
-  return String(name || "Unknown").slice(0, 60);
+  // The state and the country share a name.
+  return c.country === "GE" ? "Georgia (country)" : String(name || "Unknown").slice(0, 60);
 }
 let salt;
 const scramble = async (env, email) => {

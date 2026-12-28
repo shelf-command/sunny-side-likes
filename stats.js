@@ -6,6 +6,7 @@
 import { OWNERS_HANDLE, claim } from "./ship.js";
 import { pin } from "./map.js";
 import { esc, FROM, missing, page, placeOf, readers, resend, secret } from "./letter.js";
+import { NOBODY, US, US_BOX, WORLD, WORLD_BOX } from "./shapes.js";
 export const STATS_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k, v)) WITHOUT ROWID",
   // The last hour's arrivals: when, how many this row stands for, and how (JSON: page, from, device, place, new).
@@ -156,6 +157,7 @@ export async function statsPage(req, env, url) {
   }
   if (url.searchParams.has("now")) return new Response(await rightNow(env), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
   if (url.searchParams.has("readers")) return readersPage(env);
+  if (url.searchParams.has("map")) return mapPage(env, url);
   return numbers(env, url);
 }
 
@@ -175,10 +177,12 @@ const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) 
 const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
+const rangeOf = url => { const q = +url.searchParams.get("days"); return url.searchParams.has("days") && RANGES.some(r => r[0] === q) ? q : 30; };
+const PILLS = ".q{color:#5d584d;font-size:16px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.g a{padding:9px 14px;min-height:24px;border:1.5px solid #d9d1bc;border-radius:99px;color:#1b1a17;text-decoration:none;font-size:16px}.g a[aria-current]{background:#1b1a17;color:#fff;border-color:#1b1a17}";
 async function numbers(env, url) {
   let late = "";
   await daily(env, true).catch(e => { console.error(e); late = " The newsletter count may be out of date."; });
-  const q = +url.searchParams.get("days"), range = RANGES.some(r => r[0] === q) && url.searchParams.has("days") ? q : 30, t = day();
+  const range = rangeOf(url), t = day();
   const rows = (await env.DB.prepare("SELECT day, k, v, n FROM stats WHERE k IN ('people','new','week','month','visit','secs','open','readers','likes','page') ORDER BY day").all()).results;
   const first = rows[0]?.day || t, since = range ? [shift(t, 1 - range), first].sort()[1] : first;
   const at = new Map(); for (const r of rows) at.set(r.day + r.k, (at.get(r.day + r.k) || 0) + r.n);
@@ -194,7 +198,7 @@ async function numbers(env, url) {
   const mail = await env.DB.prepare("SELECT COUNT(*) n FROM cards WHERE up = 0").first("n");
   const months = [...new Set(rows.map(r => r.day.slice(0, 7)))].reverse().slice(0, 36), of = (m, k) => rows.reduce((s, r) => s + (r.k === k && r.day.startsWith(m) ? r.n : 0), 0), end = (m, k) => rows.findLast(r => r.k === k && r.day.startsWith(m))?.n ?? 0;
   const body = `<style>main{max-width:760px}.tt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.t{background:#f8f5ec;border-radius:14px;padding:14px 16px}a.t{color:inherit;text-decoration:none;border:1.5px solid #8d8674}.t b{display:block;font:700 30px/1.15 Georgia,serif}.t span{display:block;font-size:16px;line-height:1.3}.t small{display:block;font-size:14px;line-height:1.3;margin-top:4px}
-h2{margin:34px 0 8px;font-size:24px}.q{color:#5d584d;font-size:16px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.g a{padding:9px 14px;min-height:24px;border:1.5px solid #d9d1bc;border-radius:99px;color:#1b1a17;text-decoration:none;font-size:16px}.g a[aria-current]{background:#1b1a17;color:#fff;border-color:#1b1a17}
+h2{margin:34px 0 8px;font-size:24px}${PILLS}.map{display:inline-block;vertical-align:3px;margin-left:12px;padding:9px 16px;min-height:26px;box-sizing:content-box;border:1.5px solid #1b1a17;border-radius:99px;color:#1b1a17;text-decoration:none;font:600 16px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}td,th{padding:8px 6px;border-bottom:1px solid #e6dfcd;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}th{font-size:14px;color:#5d584d;font-weight:600}.r i{display:block;height:4px;border-radius:0 4px 4px 0;background:#257de0;margin-top:5px}.w{overflow-x:auto}
 svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg text{font:12px -apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:#5d584d}.k{display:flex;gap:18px;font-size:15px;color:#5d584d}.k span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#257de0}.k span+span::before{background:#f47230}.now{border:2px solid #1b1a17;border-radius:14px;padding:14px 16px;margin:14px 0}.now h2{margin:0;font-size:22px}.now p{margin:6px 0}.now .n b{font:700 30px/1.15 Georgia,serif}.now ul{list-style:none;margin:8px 0;padding:0;font-size:16px;line-height:1.4}.now li{padding:8px 0;border-top:1px solid #e6dfcd}#say{min-height:1.5em;font-size:16px;margin:4px 0}</style>
 <p class="q">Counting began ${nice(first, { month: "long", day: "numeric", year: "numeric" })}. Days are Ohio days.${late}</p>
@@ -203,12 +207,50 @@ svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg 
 <nav class="g" aria-label="How far back">${RANGES.map(([n, s]) => `<a href="?days=${n}"${n === range ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav>
 <h2 style="margin-top:20px">Readers each day</h2>${chart(days)}
 <div class="tt">${tile(N(visits), "visits")}${tile(N(fresh), "new readers")}${tile(people ? `${Math.round((people - Math.min(fresh, people)) / people * 100)}%` : "–", "were coming back", "share of each day’s readers, averaged")}${tile(visits ? mins(sum("secs", since) / visits) : "–", "average visit")}${tile(visits ? (sum("page", since) / visits).toFixed(1) : "–", "pages in a visit")}${tile(N(sum("open", since)), "stories opened")}${tile(N(last("likes")), "likes, all time")}</div>
-${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Where they are", place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Stories opened, by topic", read)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
+${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table(`Where they are <a class="map" href="/stats?map&amp;days=${range}">Map</a>`, place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Stories opened, by topic", read)}${table("Most opened stories", story)}${table("BBS Games", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
 <h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
 <h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
 <p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">This browser is signed in, so its visits are left out by themselves. For a browser or device you don’t sign in on, tap “Don’t count my visits” there.</p><h2>Postcards</h2><p class="q">${mail ? `${N(mail)} waiting for your yes or no.` : "None waiting."} Nothing shows until you say yes.</p><p><a class="b" href="/desk">Open the postcard desk</a></p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
   return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}
 const box=document.getElementById('now'),look=async()=>{if(document.visibilityState!=='visible')return;try{const r=await fetch('/stats?now');if(r.ok&&!r.redirected)box.innerHTML=await r.text()}catch{}};setInterval(look,15000);document.addEventListener('visibilitychange',look)`);
+}
+// ---- The map: visits by state and by country, from the same daily totals. Nothing finer than that is ever kept.
+const TINTS = ["#9dc8f7", "#6aabf1", "#338ced", "#1b64be", "#0e3d7e"], NONE = "#ebe6d8";
+function steps(max) {                     // the lowest number that earns each shade
+  if (max <= 5) return Array.from({ length: max }, (_, i) => i + 1);
+  return [...new Set([0, 1, 2, 3, 4].map(i => Math.max(i + 1, Math.ceil(max ** (i / 5)))))];
+}
+function drawn(id, title, shapes, box, counts, extra = "") {
+  const max = Math.max(0, ...counts.values()), at = steps(max), tint = n => TINTS[TINTS.length - at.length + at.findLastIndex(x => n >= x)];
+  const said = (name, n) => `${name}: ${N(n)} visit${n === 1 ? "" : "s"}`;
+  let land = `<path d="${extra}" fill="${NONE}"/>`, top = "";
+  for (const [name, d] of shapes) {
+    const n = counts.get(name) || 0, dot = Array.isArray(d);
+    if (!n) { if (!dot) land += `<path d="${d}" fill="${NONE}" data-t="${esc(name)}: no visits"/>`; continue; }
+    const look = `fill="${tint(n)}" class="on" data-t="${esc(said(name, n))}" tabindex="0" role="img" aria-label="${esc(said(name, n))}"`;
+    top += dot ? `<circle cx="${d[0]}" cy="${d[1]}" r="75" ${look}/>` : `<path d="${d}" ${look}/>`;
+  }
+  const key = at.map((x, i) => { const to = i + 1 < at.length ? at[i + 1] - 1 : max; return `<span><i style="background:${tint(x)}"></i>${N(x)}${to > x ? `–${N(to)}` : ""}</span>`; }).join("");
+  return `<h2 id="${id}">${title}</h2><p class="tell" data-for="${id}" role="status">${max ? "Tap a colored place for its number." : "No visits from here yet in this stretch."}</p><svg viewBox="0 0 ${box[0]} ${box[1]}" aria-labelledby="${id}"><g stroke="#fff" stroke-width="7" stroke-linejoin="round">${land}${top}</g></svg><div class="key"><span><i style="background:${NONE}"></i>None</span>${key}</div>`;
+}
+async function mapPage(env, url) {
+  const range = rangeOf(url), { results } = await env.DB.prepare("SELECT v, SUM(n) n FROM stats WHERE k = 'place' AND day >= ? GROUP BY v ORDER BY n DESC, v").bind(range ? shift(day(), 1 - range) : "").all();
+  const names = new Intl.DisplayNames("en", { type: "region" }), abroad = Object.entries(WORLD).map(([k, d]) => [names.of(k), d]), home = names.of("US");
+  const states = new Map(), lands = new Map(), known = new Set(abroad.map(x => x[0])); let lost = 0, all = 0, off = 0;
+  for (const { v, n } of results) {
+    all += n;
+    if (US[v]) { states.set(v, n); lands.set(home, (lands.get(home) || 0) + n); }
+    else if (v === "Unknown") lost += n;
+    else { const c = v === "Georgia (country)" ? "Georgia" : v; lands.set(c, (lands.get(c) || 0) + n); if (!known.has(c)) off += n; }
+  }
+  const list = (title, m) => m.size ? `<h2>${title}</h2><table>${[...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => `<tr><td>${esc(k)}</td><td>${N(n)}</td></tr>`).join("")}</table>` : "";
+  return page("Where readers are", `<style>main{max-width:760px}${PILLS}h2{margin:34px 0 4px;font-size:24px}.tell{margin:0 0 8px;min-height:1.5em}svg{display:block;width:100%;height:auto;touch-action:pan-x pan-y pinch-zoom}svg [data-t]{cursor:pointer;outline:0}svg .hit{fill:none;stroke:#1b1a17;stroke-width:26;stroke-linejoin:round;pointer-events:none}.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:15px;color:#5d584d}.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}td{padding:8px 6px;border-bottom:1px solid #e6dfcd}td+td{text-align:right}</style>
+<nav class="g" aria-label="How far back">${RANGES.map(([n, s]) => `<a href="?map&amp;days=${n}"${n === range ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav>
+<p><b>${N(all)}</b> ${all === 1 ? "visit" : "visits"} to the site. The darker the color, the more visits.</p>
+${drawn("us", "United States", Object.entries(US), US_BOX, states)}${drawn("world", "The world", abroad, WORLD_BOX, lands, NOBODY)}
+${list("By state", states)}${list("By country", lands)}
+<p class="q">${lost ? `${N(lost)} ${lost === 1 ? "visit" : "visits"} came from a place we couldn’t tell. ` : ""}${off ? `${N(off)} from very small places not on this map; see the list. ` : ""}This counts visits to every page, news and BBS together. Each place is a best guess from the reader’s internet connection, so it can be off by a state, mostly on cell phones. Only totals by state and country are kept, never a city or a person.</p>
+<p><a class="b" href="/stats?days=${range}">Back to your numbers</a></p>`, 200, `for(const g of document.querySelectorAll('svg [data-t]')){const s=g.closest('svg'),p=s.previousElementSibling,f=()=>{p.textContent=g.dataset.t;s.querySelector('.hit')?.remove();const o=g.cloneNode();for(const k of ['tabindex','role','aria-label','data-t'])o.removeAttribute(k);o.setAttribute('class','hit');s.append(o)};g.onpointerenter=f;g.onclick=f;g.onfocus=f}`);
 }
 // Bars, one a day; long ranges are grouped by week or month (then a bar is the daily average).
 function chart(days) {
