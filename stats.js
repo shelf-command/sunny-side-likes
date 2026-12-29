@@ -20,12 +20,13 @@ const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOStrin
 const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "chess", "map"], ACTS = ["dial", "nib", "booth", "ship", "jack", "tomb", "chess", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
+const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "chess", "map", "paper"], ACTS = ["print", "dial", "nib", "booth", "ship", "jack", "tomb", "chess", "card"], ON = ["iPhone", "iPad", "Android", "Computer"];
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb|facebook|meta platforms/i;
 // How someone arrived, from the site that sent them.
 const WAYS = [
+  ["The printed paper", /^paper$/],
   ["AI assistants", /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|copilot\.com|grok\.com|deepseek\.com|meta\.ai|mistral\.ai|you\.com|poe\.com)$/],
   ["Email", /^newsletter$|^email$|(^|\.)(mail\.google\.com|mail\.yahoo\.com|outlook\.(live|office)\.com|com\.google\.android\.gm)$/],
   ["Google search", /(^|\.)google\.[a-z.]{2,6}$|^com\.google\.android\.googlequicksearchbox$/],
@@ -174,7 +175,7 @@ async function readersPage(env) {
 // ---- The page
 const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard" };
+const NAMES = { home: "The news page", about: "Why I made this", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard", paper: "The Good News Paper", print: "Printed the Good News Paper" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 const rangeOf = url => { const q = +url.searchParams.get("days"); return url.searchParams.has("days") && RANGES.some(r => r[0] === q) ? q : 30; };
