@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Two Jumps from Saturn: And Now, Good News BBS</title><meta name="description" content="A free space trading game in text art. Share one galaxy with other callers: trade between ports, chart the dark, settle a planet and follow a torn star chart."><link rel="canonical" href="https://andnowgoodnews.com/saturn"><meta property="og:title" content="Two Jumps from Saturn"><meta property="og:description" content="You own an old ship and a star chart with most of the stars missing. What's two jumps from Saturn?"><meta property="og:url" content="https://andnowgoodnews.com/saturn"><meta property="og:image" content="https://andnowgoodnews.com/preview-saturn.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Two Jumps from Saturn","url":"https://andnowgoodnews.com/saturn","description":"A free space trading game in text art, shared by every caller.","genre":"Strategy","playMode":"MultiPlayer","gamePlatform":"Web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","@id":"https://andnowgoodnews.com/#org","name":"And Now, Good News"}}</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0b1030;--ink:#e9ecff;--acc:#ffd166;--wall:#8fb8ff;--far:#5a6aa8;--eye:#ff7a6b}
+body.home{--bg:#241a3a;--wall:#ffcf8a;--far:#8d6fb5}body.world{--bg:#0c2b2a;--wall:#7fe0b8;--far:#3f7d72}body.wonder{--bg:#2a0f3a;--wall:#f0a6ff;--far:#7d5aa8}body.foe{--bg:#2b0d14;--ink:#ffe9e4;--wall:#ff9a86;--far:#8a4a4a}body.lost{--bg:#33260a;--ink:#fff3d2;--wall:#ffd166;--far:#a98436}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:min(calc((100vw - 18px)/20.7),23px)/1.3 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;overflow-x:clip}
+main{width:34ch;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 0 24px}
+h1{font:inherit;font-weight:700;margin:0;color:var(--acc)}h1:focus{outline:0}p{margin:9px 0 0;overflow-wrap:break-word}
+.row{display:flex;justify-content:space-between}.a{color:var(--acc)}.b{font-weight:700}
+pre{margin:9px 0 0;font:inherit;line-height:1.12;overflow:clip}
+.say{margin-top:10px;padding:8px 1ch;border:2px dashed var(--acc)}
+button{display:block;width:100%;min-height:50px;margin:9px 0 0;padding:9px 1ch;font:inherit;font-weight:700;text-align:left;color:var(--bg);background:var(--ink);border:0;border-radius:0;cursor:pointer;touch-action:manipulation}
+button.q{background:transparent;color:var(--ink);border:2px solid var(--ink);font-weight:400}button.hot{background:var(--acc);color:#1c1405}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{font-size:1.35em;font-weight:700;color:var(--acc);user-select:all;-webkit-user-select:all;white-space:nowrap}.wait{opacity:.6}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:9px}.pad button{margin:0;text-align:center;padding:4px 0}.pad button:disabled{background:transparent;color:var(--ink);opacity:.38;border:2px dotted var(--ink);font-weight:400;cursor:default}
+input{width:100%;min-height:50px;margin-top:9px;padding:6px 1ch;font:inherit;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:0;text-transform:uppercase}
+main:has(.pad){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}main:has(.pad)>*{flex:none}
+.pad{position:sticky;bottom:0;margin-top:auto;padding:9px 0 calc(9px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px dotted var(--ink)}
+pre.art{color:var(--wall);line-height:1.1;font-weight:700}pre .g{color:var(--acc)}pre .f{color:var(--far)}pre .e{color:var(--eye)}pre .i{color:var(--ink)}pre .c{color:#7fe0b8}
+pre .y{color:#0b1030;background:var(--acc);animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.55}}@keyframes star{50%{opacity:.25}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+pre .s{color:#fff;animation:star 3s infinite}pre .s.t{animation-delay:-1.4s}.rise{animation:rise 1.1s}.chart{line-height:1.12;margin-left:4ch}
+.whisper{font-style:italic;opacity:.85}.boom{text-align:center;font-weight:700;color:var(--acc);font-size:1.2em;padding:14px 0}h2{font:inherit;font-weight:700;color:var(--acc);margin:16px 0 0}
+.ways{margin-top:9px;border-top:2px dotted var(--far);padding-top:3px}.ways .row span:last-child{text-align:right}.pad button{font-size:.92em}
+@media(prefers-reduced-motion:reduce){pre,pre *,.rise{animation:none!important}}
+</style></head><body><main id="m"><h1>Two Jumps from Saturn</h1><p>Dialing... If nothing happens, this game needs JavaScript turned on.</p><p><a style="color:inherit" href="/bbs">Back to the BBS</a></p></main>
+<script>
+{
+/*WORDS*/
+const API='https://go.andnowgoodnews.com/saturn',m=document.getElementById('m');
+let R=null,S=null,me=null,msg=null,keys={},busy=false,code='';
+// One call-back code and one handle for every shared game.
+try{code=localStorage.getItem('ship-code')||''}catch{}
+const AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>AZ[b%32]).join(''),shown=c=>c.match(/.{4}/g).join('-'),N=n=>n.toLocaleString('en-US'),pick=L=>L[Math.random()*L.length|0],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ART={
+saturn:String.raw`
+  .       *           .       *
+       .       _____       .
+   *        .-'     '-.       ___
+     .     /  .   ~~   \_--'''_ /
+         _|  ~~    .    | _.-'
+    __--' |     ~~    _.|'     .
+  .'__    |  .   _.--'  |   *
+ (____'''--\--'''  ~~   /
+    .       '-._____.-'     .
+  *      .             *
+     .         *           .    `,
+ship:String.raw`
+      .          __         *
+   *        ____/ o\____
+       ____/  _      _  \___   .
+  ~~~ |_=__  (_)    (_)   __>
+   .       \___________.-'
+      *       /__/          .`,
+pirate:String.raw`
+    .        ___________      .
+        ____/  _     _  \____
+  *  __/      (x)   (x)      \__
+    <__   ____    ^    ____   __>
+       \_/  | \_vvvvv_/ |  \_/
+    .       |___________|
+        *      //   \\       *`,
+note:String.raw`
+   ____________________________
+  /                           /|
+ /  - - - - -  *   ?   ?     / |
+/       * - - -  ?      ?   /  |
+|~~~~~~~~~~~~~~~~~~~~~~~~~~|  /
+|__________________________|_/`,
+lost:String.raw`
+     *     .   \  |  /   .    *
+   .        .   \ | /   .
+        ____---- *** ----____
+       |  _   _  | |  _   _  |  .
+   *   | |_| |_| | | |_| |_| |
+     __|_________|_|_________|__
+    /___________________________\
+  .     ~     ~       ~     ~     `};
+function draw(name,cls=''){const e=el('pre','art '+cls);e.setAttribute('aria-hidden','true');ART[name].slice(1).split('\n').forEach((l,y)=>{[...l.trimEnd()].forEach((c,x)=>put(e,c,/[*.]/.test(c)&&(name!='saturn'||x<9||x>25||y>8||y<1)?'s'+(x%2?' t':''):c=='~'?'g':/[xo?]/.test(c)?'e':''));e.append('\n')});return e}
+let run=null;const put=(e,c,k)=>{if(run&&run.parentNode==e&&e.lastChild==run&&run.className==k)run.textContent+=c;else if(k){run=document.createElement('span');run.className=k;run.textContent=c;e.append(run)}else{run=null;e.append(c)}};
+// The view out of the window: always the same stars for the same sector, with whatever is there drawn over them.
+const PIC={home:['   _..---.._      ','  / ~~   ~  \\__-- ',' |  ~  ~~  _|-\'   ','_|-----\'\'\' ~|     ','  \\_ ~ ~~ _/  [H] ','    \'----\'    |#|_'],port:['      _|_      ','   __/___\\__   ','==|_o_o_o_o_|==','   \\__   __/   ','      |=|      ','      \'-\'      '],world:['    .-"""-.    ','   / .^. ^ \\   ','  | ^ n n   |  ','  |  [_|_]~ |  ','   \\  ~~~  /   ','    \'-...-\'    '],land:['    .-"""-.    ','   / ( )   \\   ','  |     .-.  | ','  |  .  \'-\'  | ','   \\   ( )  /  ','    \'-...-\'    '],wonder:['   \\    |    / ','    .  * *  .  ','  -- *  @  * --','    .  * *  .  ','   /    |    \\ '],wreck:['      ___      ','  ___/ ? \\_    ',' /_  o   __\\  *','   \\_/--\'      ','  .     .      '],lost:['  \\   \\|/   /  ','   __--*--__   ','  | [] | [] |  ','  |____|____|  ',' /___________\\ ']};
+function sky(c){const W=34,H=9,g=Array.from({length:H},()=>Array.from({length:W},()=>[' ','']));let z=c.id*7919;const n=k=>(z=(z*1103515245+12345)%2147483648)%k;for(let i=0;i<20;i++)g[n(H)][n(W)]=[n(4)?'.':'*','s'+(i%2?' t':'')];
+  const P=PIC[c.k=='mine'?'world':c.k];if(P){const x0=c.k=='home'?8:4+n(12),y0=1;P.forEach((l,y)=>[...l].forEach((ch,x)=>{if(x>=l.search(/\S/)&&x<l.trimEnd().length)g[y0+y][x0+x]=[ch,/[on?@H]/.test(ch)?'g':/[~^*]/.test(ch)?'c':'']}))}
+  c.who.slice(0,4).forEach((q,i)=>['<=o>'].forEach(t=>[...t].forEach((ch,x)=>g[7+(i>>1)][2+(i%2)*8+x+(i>>1)*2]=[ch,q.raider?'e':'i'])));[...'=(o)>'].forEach((ch,x)=>g[8][26+x]=[ch,'g']);
+  if(c.beacon)g[1][31]=['!','e'];const e=el('pre','art');e.setAttribute('aria-hidden','true');for(const l of g){for(const[ch,k]of l)put(e,ch,k);e.append('\n')}}
+// ---- Sounds, all made here from scratch. They are ordinary audio, because an iPhone's silent switch mutes Web Audio.
+const SR=11025,TAU=6.2832,rnd=()=>Math.random()*2-1;let snd=null;try{snd=localStorage.getItem('saturn-sound')}catch{}
+const make=(s,f)=>Float32Array.from({length:s*SR|0},(_,i)=>f(i/SR,i)),swell=(t,a,s)=>Math.min(1,t/a)*Math.min(1,Math.max(0,s-t)/(s*.4));
+// A filter that lets one band of pitch through; f and q can change while it runs.
+const band=()=>{let l=0,b=0;return(x,f,q)=>{const k=2*Math.sin(Math.PI*Math.min(f,1800)/SR);l+=k*b;const h=x-l-q*b;b+=k*h;return b*q}};
+const echo=(x,d=.23,g=.42)=>{const n=d*SR|0,y=new Float32Array(x.length+n*4);y.set(x);for(let i=n;i<y.length;i++)y[i]+=y[i-n]*g;return y},mix=(...L)=>{const y=new Float32Array(Math.max(...L.map(([x,at])=>x.length+(at*SR|0))));for(const[x,at,g=1]of L)for(let i=0,o=at*SR|0;i<x.length;i++)y[i+o]+=x[i]*g;return y};
+const tone=(f,s,fall=4)=>make(s,t=>Math.sin(TAU*f*t)*Math.exp(-fall*t)*Math.min(1,t*200));
+const SOUND={hush:()=>new Float32Array(400),coin:()=>mix([tone(988,.4,9),0,.5],[tone(1319,.6,7),.09,.5]),
+jump:()=>{const b=band();return echo(make(1.1,t=>(.5*Math.sin(TAU*(120+500*t*t)*t)+b(rnd(),300+1300*t,.3))*Math.sin(Math.PI*t/1.1)),.17,.35)},
+alarm:()=>mix(...[0,.3,.6].map(a=>[make(.24,t=>Math.sign(Math.sin(TAU*(t<.12?660:520)*t))*.4*Math.sin(Math.PI*t/.24)),a])),
+boom:()=>{const b=band();return echo(make(1.2,t=>b(rnd(),500-330*t/1.2,.5)*Math.exp(-3*t)),.2,.4)},
+fan:()=>mix(...[523,659,784,1047].map((f,i)=>[tone(f,.9,3),i*.13,.5])),find:()=>echo(mix(...[784,988,1175,1568,1976].map((f,i)=>[tone(f,.8,4),i*.11,.4]))),
+blip:()=>tone(740,.12,20),wave:()=>mix([tone(587,.3,8),0,.5],[tone(784,.4,7),.15,.5]),
+won:()=>echo(mix(...[196,294,392,494,587,784].map((f,i)=>[make(3.2-i*.2,t=>(Math.sin(TAU*f*t)+.4*Math.sin(TAU*f*2.003*t))*Math.min(1,t/.6)*Math.min(1,(3.2-i*.2-t)/1.2)),i*.22,.3])))};
+const LEVEL={coin:.3,jump:.4,alarm:.3,blip:.25,wave:.3,fan:.4,find:.4},wav=(x,top)=>{let p=.001;for(const v of x)p=Math.max(p,Math.abs(v));const g=x.length>500?top/p*32767:0,b=new DataView(new ArrayBuffer(44+x.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt()));w(0,'RIFF');b.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,SR,true);b.setUint32(28,SR*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,x.length*2,true);for(let i=0;i<x.length;i++)b.setInt16(44+i*2,x[i]*g,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))};
+let fx;const made={},play=n=>{if(snd!=='1'||!fx||!SOUND[n]||document.hidden)return;fx.src=made[n]??=wav(SOUND[n](),LEVEL[n]||.7);fx.play().catch(()=>{})};
+const sound=on=>{snd=on?'1':'0';try{localStorage.setItem('saturn-sound',snd)}catch{}if(!on)return fx?.pause();fx??=new Audio;play('hush')};
+const knob=back=>btn(snd==='1'?'[X] SOUND: ON':'[X] SOUND: OFF',()=>{sound(snd!=='1');back()},'q','x');
+const hear=(cmd,o)=>{const x=o.msg||{};if(x.won)return play('won');if(x.bad)return;if(o.S.foe&&cmd!='face')return play('alarm');play(x.boom?'boom':x.fan?'fan':x.find?'find':x.coin?'coin':cmd=='go'||cmd=='fly'?'jump':cmd=='wave'?'wave':cmd=='beacon'||cmd=='fix'?'blip':'')};
+// Every move goes to the galaxy's own computer, which tells us only what this caller could see.
+async function call(cmd,a,next,extra){if(busy)return;busy=true;const slow=setTimeout(()=>m.classList.add('wait'),350);let o,ok=false;
+  try{const q=await fetch(API,{method:'POST',body:JSON.stringify({key:code,do:cmd,a,...extra}),signal:AbortSignal.timeout?.(12000)});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
+  clearTimeout(slow);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);if(cmd=='board'||cmd=='state')return next(o);
+  R=o;S=o.S;me=S.me;hear(cmd,o);msg=o.msg?.t||o.msg?.go?o.msg:null;if(o.msg?.won)return found(o);if(o.moved=='new'&&extra)return welcome();next(o)}
+function trouble(o,cmd,a,next,extra){page('LINE TROUBLE');say(o.t||'Something went wrong on our end.');if(o.error=='unknown')return code='',void btn('START OVER',intro);if(o.error=='taken'||o.error=='name')return btn('PICK ANOTHER NAME',handle);btn('REDIAL',()=>call(S?'hello':cmd,S?0:a,S?where:next,S?0:extra),'hot');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;m.append(e);return e},say=(x,c)=>el('p',c,x);
+const btn=(x,f,c,k)=>{const b=el('button',c||'',x);b.onclick=f;if(k)keys[k]=f;return b};
+const row=(a,b,c)=>{const d=el('div','row '+(c||''));d.append(Object.assign(document.createElement('span'),{textContent:a}),Object.assign(document.createElement('span'),{textContent:b}));return d};
+function page(t,cls){m.textContent='';keys={};document.body.className=cls||'';const h=el('h1','',t);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0)}
+function told(){if(!msg)return;const x=msg;msg=null;if(x.art)draw(x.art);if(x.go)el('div','boom',x.go);if(x.t)say(x.t,'say').setAttribute('role','status')}
+const other=(L,w)=>{let x;do x=pick(L);while(x==w);return x};let w1=pick(FIRST),w2=pick(SECOND);
+const GN=['STAR FRUIT','ROBOT PARTS','MOON CRYSTALS'],WAYS={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST',G:'STAR GATE',T:'FAINT TRAIL',B:'BACK'},KIND={port:'port',home:'station',world:'planet',mine:'your planet',land:'empty planet',wonder:'wonder',wreck:'curious',lost:'!!!'},SHIP=['HAND-ME-DOWN','DANDELION','KINGFISHER','BLUE HERON','NORTH WIND'],J=n=>n+(n==1?' jump':' jumps');
+function intro(){page('AND NOW, GOOD NEWS BBS','home');draw('saturn').classList.add('rise');say('TWO JUMPS FROM SATURN','a b');say('Trade between worlds, chart the dark, and find out what everybody whispers about.');const go=on=>()=>{sound(on);code?call('hello',0,gone):handle()};if(snd===null){btn('[E] LAUNCH WITH SOUND',go(true),'hot','e');btn('[Q] LAUNCH QUIETLY',go(false),'','q')}else{btn('[E] LAUNCH',go(snd==='1'),'hot','e');btn(snd==='1'?'[X] SOUND: ON':'[X] SOUND: OFF',()=>{snd=snd==='1'?'0':'1';intro()},'q','x')}btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+function handle(){page('WHO\'S FLYING?','home');draw('ship');say('Your handle, for all to see. The richest pilots list shows your state, too:');say(w1+' '+w2,'big');btn('CHANGE FIRST WORD',()=>{w1=other(FIRST,w1);handle()},'q');btn('CHANGE SECOND WORD',()=>{w2=other(SECOND,w2);handle()},'q');btn('THAT\'S ME',()=>{code=newCode();call('join',0,where,{name:w1+' '+w2})},'hot');btn('I HAVE A CALL-BACK CODE',recall,'q');btn('BACK',intro,'q')}
+const keep=()=>{try{localStorage.setItem('ship-code',code);return localStorage.getItem('ship-code')==code}catch{return false}};
+function welcome(){const k=keep();page('WELCOME, '+me.name,'home');say('No email, no password, no sign-up.');codeBox(k);btn('CONTINUE',letter,'hot')}
+function codeBox(k=true){say(k?'This phone will remember you. To play from another phone, or if this one forgets, use your call-back code:':'This browser will not remember you, so write down your call-back code:');say(shown(code),'big');say('It works in all our shared games. Keep it to yourself. Anyone with it can play as you.');const b=btn('COPY THE CODE',async()=>{try{await navigator.clipboard.writeText(shown(code));b.textContent='COPIED'}catch{b.textContent='PRESS AND HOLD THE CODE'}},'q')}
+function mine(){page('YOUR CALL-BACK CODE');row('Your handle:',me.name);codeBox();btn('BACK',menu)}
+function recall(){page('CALL-BACK CODE');if(msg)told();say('Type the 12 letters and numbers.');const i=el('input');i.maxLength=16;i.autocomplete='off';i.autocapitalize='characters';i.spellcheck=false;i.placeholder='XXXX-XXXX-XXXX';i.setAttribute('aria-label','Call-back code');
+  const f=()=>{const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){msg={t:'That code should be 12 letters and numbers.'};return recall()}code=c;call('hello',0,()=>{keep();gone()})};btn('CALL BACK',f,'hot');btn('BACK',handle,'q');i.onkeydown=e=>{if(e.key=='Enter')f()}}
+function letter(){page('TAPED TO THE DASHBOARD','lost');draw('note').classList.add('rise');say('"To whoever buys this old ship:"','b');say('"She rattles, but she\'ll get you there. Sorry about the star chart. I tore out the part that matters and hid it in three places, so only a curious person would find it."');say('"There\'s good money to be made two jumps from Saturn. Just keep an eye out for pirates."');say('It isn\'t signed.','whisper');btn('KEEP THE NOTE',()=>how(true),'hot')}
+const where=()=>S.foe?pirates():S.at.id==1?station():sector();
+// What happened since the last call.
+function gone(o){keep();if(o?.moved=='new')return letter();if(!me.notes.length&&o?.moved!='again')return where();page('WHILE YOU WERE GONE');if(o?.moved=='again')say('You were away a long time, so you have a fresh start at Saturn Station.');for(const t of me.notes)say(t,'say');btn('CONTINUE',()=>call('seen',0,where),'hot','c')}
+const bar=()=>{const n=Math.min(10,Math.ceil(me.sh/me.max*10));return'#'.repeat(n)+'.'.repeat(10-n)};
+const status=()=>{row('Turns '+me.turns,N(me.cr)+' credits','b');row('Shields ['+bar()+']','Cargo '+(me.room-me.free)+'/'+me.room)};
+// How far everything on the chart is, going only through sectors already seen.
+function reach(){const by=Object.fromEntries(S.map.map(o=>[o.id,o])),D={[S.at.id]:0},q=[S.at.id];while(q.length){const c=q.shift();for(const o of Object.values(by[c].out))if(by[o]&&D[o]===undefined){D[o]=D[c]+1;q.push(o)}}return D}
+const wants=(i,D=reach())=>S.map.filter(o=>o.t?.[i]=='B'&&o.id!=S.at.id&&D[o.id]).sort((a,b)=>D[a.id]-D[b.id])[0];
+function beaconHere(){const b=S.at.beacon;if(b)say(`A beacon blinks: "${b.t}" ${b.by}, ${ago(b.ago)}.`,'say')}
+function crew(back){for(const q of S.at.who){say(`${q.name}'s ship, a ${q.ship}, is parked here with its lights low.${q.raider?' Known to raid.':''}`,'a');if(q.raid)btn('RAID IT (5 TURNS)',()=>raid(q,back),'q')}if(S.at.more)say(`And ${S.at.more} more ships.`,'whisper')}
+function raid(q,back){page('SNEAK ABOARD?','foe');draw('ship');say(`${q.name} is asleep. If it works, you get up to a quarter of the cargo. If the alarm goes off, it will cost you shields.`);say('Either way, everyone will read about it in the news. And they know where you sleep, too.');btn('DO IT',()=>call('raid',q.id,back),'q');btn('LET THEM SLEEP',back,'hot')}
+const out=d=>S.at.out.find(o=>o.d==d);
+function pad(){const p=el('div','pad'),P=(x,f,k,on=true,l)=>{const b=btn(x,f,'',on?k:0);b.disabled=!on;if(l)b.setAttribute('aria-label',l);p.append(b)},go=d=>()=>call('go',d,where),can=d=>!!out(d)&&me.turns>0,x=['G','T','B'].find(d=>out(d));
+  P(x=='T'?'TRAIL':x=='B'?'BACK':'GATE',go(x),'g',!!x&&me.turns>0,x&&WAYS[x]);P('NORTH',go('N'),'n',can('N'));P('CHART',chart,'c');P('WEST',go('W'),'w',can('W'));P('CARGO',cargo,'i');P('EAST',go('E'),'e',can('E'));P('BEACON',beacon,'b',S.at.id!=1);P('SOUTH',go('S'),'s',can('S'));P('MENU',menu,'q')}
+function ways(){const d=el('div','ways');for(const o of S.at.out)d.append(row(WAYS[o.d],o.seen?(o.n||'open space'):'not charted',o.seen?'':'a'));if(me.turns<1)say('You are out of turns. Your ship will rest here until tomorrow.'+(S.at.id==1||S.at.k=='mine'?' It is safe here.':me.green?'':' Other callers may stop by.'),'say')}
+function sector(){const c=S.at;page((c.n||'OPEN SPACE'),({world:'world',mine:'world',land:'world',wonder:'wonder',wreck:'wonder',lost:'lost'})[c.k]);status();sky(c);told();row('Sector '+c.id,KIND[c.k]||'nothing but stars','whisper');if(c.s)say(c.s);if(c.first)say('First seen by '+c.first+'.','whisper');beaconHere();
+  if(c.port)btn('[T] TRADE',market,'hot','t');planet();crew(sector);ways();pad()}
+function planet(){const p=S.at.land;if(!p)return;if(p.free){say('An empty planet, green and quiet. Nobody has settled here.');if(p.names.length)btn(`SETTLE HERE: ${N(p.cost)}`,()=>me.cr<p.cost?(msg={t:`You need ${N(p.cost-me.cr)} more credits to settle a planet.`},sector()):name(0),me.cr<p.cost?'q':'hot');return}
+  if(!p.mine){say(`${p.by}'s planet: ${['','a few cabins','a small town','a busy town','a garden city','a great city'][p.lv]}.`);if(!me.fed)btn('[H] WAVE HELLO',()=>call('wave',0,sector),'hot','h');return}
+  say(`Your planet: ${['','a few cabins','a small town','a busy town','a garden city','a great city'][p.lv]}. Ready to load: ${p.g.map((n,i)=>n?n+' '+GN[i].toLowerCase():'').filter(Boolean).join(', ')||'nothing yet'}.`);if(p.g.some(Boolean)&&me.free)btn('[L] LOAD UP FOR FREE',()=>call('load',0,sector),'hot','l');if(p.need)btn(`HELP IT GROW: ${N(p.need)}`,()=>call('grow',0,sector),me.cr<p.need?'q':'')}
+let deck=[];
+function name(n){if(!n)deck=S.at.land.names.slice().sort(()=>Math.random()-.5);page('NAME YOUR PLANET','world');say('This is the name every caller will see on the chart.');for(let i=n;i<n+5&&i<deck.length;i++)btn(deck[i][1],()=>call('settle',deck[i][0],sector),'hot');btn('MORE NAMES',()=>name(n+5<deck.length?n+5:0),'q');btn('NOT YET',sector,'q')}
+function station(){const c=S.at,y=S.yard;page('SATURN STATION','home');status();sky(c);told();if(me.start)say('You have '+N(me.cr)+' credits and an old ship. Trade is the way to start: buy something here and sell it one jump away.','say');btn('[T] TRADE',market,'hot','t');btn('[Y] THE SHIPYARD',yard,'','y');btn('[O] ASK THE OLD-TIMER',()=>call('hint',0,station),'q','o');crew(station);ways();pad()}
+function yard(){const y=S.yard;page('THE SHIPYARD','home');status();told();draw('ship');row('Your ship:',SHIP[me.ship]);btn(y.mend?`MEND SHIELDS: ${N(Math.min(y.mend,me.cr))}`:'SHIELDS ARE FULL',()=>call('fix',0,yard),y.mend?'hot':'q');if(!y.ships.length)say('You own the finest ship they make. They come out just to look at it.','say');else say('Prices include trading in your old ship.','whisper');
+  for(const s of y.ships){el('h2','',s.n);say(s.s);row('Cargo '+s.room,'Shields '+s.sh);row('Cannons '+s.guns,'');btn(me.cr>=s.cost?`BUY IT: ${N(s.cost)}`:`${N(s.cost)} (NEED ${N(s.cost-me.cr)} MORE)`,()=>call('ship',s.i,yard),me.cr>=s.cost?'hot':'q')}btn('BACK',station,'','q')}
+function market(){const c=S.at,D=reach();page(c.n,c.id==1?'home':c.k=='lost'?'lost':'');status();told();
+  c.port.g.forEach((g,i)=>{const sells=c.port.t[i]=='S';el('h2','',g.n);row(sells?'They sell it for':'They pay',g.each+' each');row(sells?'On the shelf':'They want',N(g.q));if(me.hold[i])row('You have '+me.hold[i],me.paid[i]?'paid '+me.paid[i]+' each':'');
+    if(sells){const k=Math.min(me.free,g.q,Math.floor(me.cr/g.each)),w=wants(i,D);if(k>0){btn(`BUY ${k}: ${N(k*g.each)}`,()=>call('buy',{g:i,n:k},market),'hot');if(k>3)btn(`BUY ${k>>1}: ${N((k>>1)*g.each)}`,()=>call('buy',{g:i,n:k>>1},market),'q')}else say(me.free?g.q?'You can\'t afford any yet.':'The shelf is bare until tomorrow.':'Your hold is full.','whisper');say(w?`Wanted at ${w.n}, ${J(D[w.id])} away.`:'You haven\'t found anyone who wants it yet.','whisper')}
+    else if(me.hold[i]){const k=Math.min(me.hold[i],g.q);k?btn(`SELL ${k}: ${N(k*g.each)}`,()=>call('sell',{g:i,n:k},market),'hot'):say('They have all they need until tomorrow.','whisper')}});
+  btn('[Q] DONE TRADING',where,'','q')}
+function cargo(){page('YOUR CARGO');status();for(const i of[0,1,2]){row(GN[i],me.hold[i],'b');const w=me.hold[i]&&wants(i);if(w)say(`Wanted at ${w.n}, ${J(reach()[w.id])} away.`,'whisper')}row('Room left',me.free);row('Your ship',SHIP[me.ship]);el('h2','','THE TORN STAR CHART');say(me.found?'All three pieces. You know where it goes.':me.bits>2?'All 3 pieces. A faint trail starts one jump from Saturn. Try every sector next door to it.':me.bits+' of 3 pieces found.'+(me.bits?'':' The old-timer at Saturn Station may know something.'));btn('BACK',where,'hot','q')}
+function chart(){page('YOUR STAR CHART');const e=el('pre','art chart'),g=Array.from({length:25},()=>Array.from({length:25},()=>[' ',''])),xy=Object.fromEntries(S.map.map(o=>[o.id,o])),D=reach();e.setAttribute('aria-hidden','true');
+  const G={home:['@','g'],port:['$',''],world:['o','c'],mine:['O','g'],land:['o','f'],wonder:['*','i'],wreck:['?','e']},step={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
+  for(const o of S.map)if(o.x>=0){for(const d in step)if(o.out[d]){const[a,b]=step[d],X=o.x*2+a,Y=o.y*2+b;g[Y][X]=[a?'-':'|','f'];if(!xy[o.out[d]])g[Y+b][X+a]=['\u00b7','e']}}for(const o of S.map)if(o.x>=0)g[o.y*2][o.x*2]=o.id==S.at.id?['X','y']:G[o.k]||['+','f'];const used=g.map((l,i)=>l.some(c=>c[0]!=' ')?i:-1).filter(i=>i>=0);for(const l of g.slice(Math.max(0,used[0]-1),used.at(-1)+2)){for(const[c,k]of l)put(e,c,k);e.append('\n')}
+  row('X you  @ Saturn  $ port','');row('o planet  * wonder  + space','');row(`Charted: ${S.map.filter(o=>o.x>=0).length} of ${S.total} sectors`,'');btn('BACK TO THE SHIP',where,'hot','c');keys.q=where;
+  if(me.turns>0){const f=o=>btn(`${o.n||'SECTOR '+o.id}: ${J(D[o.id])}${o.t?' ('+[...o.t].map((x,i)=>x=='B'?['fruit','parts','crystals'][i]:'').filter(Boolean).join(', ')+' wanted)':''}`,()=>call('fly',o.id,where),'q'),L=S.map.filter(o=>D[o.id]).sort((a,b)=>D[a.id]-D[b.id]);say('FLY SOMEWHERE YOU KNOW','a b');say('Each jump is one turn.','whisper');const h=L.find(o=>o.id==1),p=L.find(o=>o.k=='mine');if(h)f(h);if(p)f(p);L.filter(o=>o.k=='port'||o.k=='lost').slice(0,8).forEach(f);const s=L.filter(o=>o.k!='port'&&o.k!='home'&&o.k!='mine'&&o.k!='lost'&&(o.n||Object.values(o.out).some(x=>!xy[x])));if(s.length){say('PLACES, AND EDGES OF THE CHART','a b');s.slice(0,8).forEach(f)}}
+}
+function beacon(){page('LEAVE A BEACON');say('It will blink here for the next caller to find. Pick your words:');S.beacons.forEach((t,i)=>btn(t,()=>call('beacon',i,where),'q'));btn('NEVER MIND',where,'hot','q')}
+function pirates(){const f=S.foe;page(f.n,'foe');told();draw('pirate','rise');say('"'+f.t+'"','b');row('Your chances in a fight:',f.odds);row('Shields ['+bar()+']','Cargo '+(me.room-me.free));const hit=(i,t,c,off)=>{const b=btn(t,()=>call('face',i,where),c,off?0:String(i+1));b.disabled=!!off;if(off)b.style.opacity=.45};hit(0,'[1] MAKE A RUN FOR IT','hot');hit(1,'[2] FIGHT THEM OFF');hit(2,'[3] TOSS THEM SOME CARGO','',!f.toss)}
+function found(o){keep();window.count?.({a:'saturnend'});const x=o.msg;msg=null;page('TWO JUMPS FROM SATURN','lost');draw('lost','rise');el('div','boom','YOU FOUND IT!');say('The trail ends at a little port with every light on. There\'s music. There\'s a long table with an empty chair, and a card with your handle on it.');say('An old pilot looks up and smiles. "I knew somebody curious would buy that ship," the pilot says. "Sit down. The good money was never the point, but here\'s some anyway."');say(`${N(x.first?10000:5000)} credits!${x.first?' You are the first in this whole galaxy to find it.':''} Your handle goes on the wall.`,'a b');say('The Port Nobody Mentions pays more than anyone. Come back whenever you like, and don\'t tell a soul.');if(S.trail.length>1)say('At the table before you: '+S.trail.filter(n=>n!=me.name).join(', ')+'.','whisper');btn('SIT DOWN',where,'hot')}
+const ago=n=>n<1?'today':n==1?'yesterday':n+' days ago',who=r=>r.name+(r.st?', '+r.st:'');
+function menu(){page('MENU');status();told();row('Worth '+N(me.worth),`#${me.place} of ${me.of}`);btn('BACK TO THE SHIP',where,'hot','q');btn('[N] THE NEWS',paper,'q','n');btn('[R] RICHEST PILOTS',()=>call('board',0,top),'q','r');btn('[W] THE WALL',()=>call('board',0,wall),'q','w');btn('[H] HOW TO PLAY',()=>how(),'q','h');btn('[D] THE NOTE ON THE DASHBOARD',()=>{letter();m.lastChild.remove();btn('BACK',menu,'hot')},'q','d');btn('[B] MY CALL-BACK CODE',mine,'q','b');knob(menu);btn('[G] GOODBYE: HANG UP',bye,'','g')}
+function paper(){page('THE NEWS');row('Day '+S.day+' of this galaxy',S.left+' days left','whisper');if(!S.news.length)say('All quiet. The stars are out.');let d=-1;for(const n of S.news){if(n.ago!=d)say(ago(d=n.ago).toUpperCase(),'a b');say(n.t)}btn('BACK',menu)}
+const list=(L,f)=>{for(const r of L){const d=row(...f(r),r.me?'a b':'');if(r.me)d.setAttribute('aria-current','true')}};
+function top(o){page('RICHEST PILOTS');say('In your galaxy right now, counting credits, cargo, ship and planet.');list(o.top,r=>[`${String(o.top.indexOf(r)+1).padStart(2)}. ${who(r)}`,N(r.best)]);if(o.place>10)say(`You are #${o.place} with ${N(o.best)}.`);if(o.hide)say('Your state is hidden.');else if(o.st)say(`You are listed as calling from ${o.st}. Only the state shows, never the city.`);btn('BACK',menu);if(o.hide||o.st)btn(o.hide?'SHOW MY STATE':'HIDE MY STATE',()=>call('state',o.hide,top),'q')}
+function wall(o){page('THE WALL','lost');say('THEY FOUND WHAT\'S TWO JUMPS FROM SATURN','a b');if(!o.trails.length)say('Nobody yet. The chair is still empty.','say');for(const r of o.trails)say(`${who(r)}, ${ago(r.ago)}, on day ${r.days}${r.first?'. First in the galaxy!':'.'}`,r.me?'a b':'');say('RICHEST WHEN A GALAXY CLOSED','a b');if(!o.richest.length)say(`The first galaxy is still open for ${S.left} more days.`);for(const r of o.richest)say(`${who(r)}: ${N(r.best)}, ${ago(r.ago)}`,r.me?'a b':'');btn('BACK',menu)}
+function how(first){page('HOW TO PLAY');for(const t of ['1. Buy things where they are cheap and sell them where they are wanted. Watch what each port sells and what it wants.','2. Explore. Every jump into a new sector goes on your star chart. The first caller to see a wonder gets their handle on it.','3. Save up for a better ship at Saturn Station, and settle a planet of your own.','4. You get 40 turns a day. Each jump uses one. Trading is free. Miss a day and you keep the turns, up to 80.','5. Other callers fly in the same galaxy. While you are away they change prices, find things and settle planets.','6. Three torn pieces of a star chart are out there somewhere. They lead to a place just two jumps from Saturn.'])say(t);
+  say('PIRATES AND RAIDERS','a b');for(const t of ['Pirates turn up far from Saturn. You can run, fight or toss them some cargo. The worst they can do is take half your cargo and send you home. Your credits are always safe.','Another caller can raid a ship asleep in open space, once a day at most, for up to a quarter of its cargo. Ships are always safe at Saturn Station and at your own planet. Nobody can raid you in your first three days.'])say(t);
+  say('A FRESH START','a b');say(`Every galaxy lasts 60 days. This one has ${S.left} left. Then the richest pilots go on the wall and everybody starts even in a brand new one.`);say('A new day starts at midnight, Eastern time.');btn(first?'START THE ENGINE':'BACK',first?where:menu,'hot')}
+function bye(){page('GOODBYE, '+me.name,'home');draw('saturn');const s=S.at.id==1||S.at.k=='mine'||S.at.k=='lost';say(s?`Your ship is tucked in at ${S.at.k=='mine'?'your own planet':S.at.id==1?'Saturn Station':'a port nobody mentions'}. It is safe here.`:me.green?'Your ship drifts with its lights low. You are new out here, so nobody can raid you yet.':`Your ship drifts in Sector ${S.at.id} with its lights low. Another caller might stop by. It would be safer at Saturn Station or your own planet.`);if(me.turns)say(`You still have ${me.turns} turns. They will keep until tomorrow.`);say(pick(['Somebody else is about to call. They might find something before you do.','Prices will change tonight. They always do.','Somewhere out there, a lamp is on.','The stars will be here tomorrow. Some of them might have names by then.']),'whisper');btn('CALL BACK',()=>call('hello',0,gone),'hot');btn('BACK TO THE BBS',()=>location.href='/bbs','q')}
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const f=keys[({ArrowUp:'n',ArrowDown:'s',ArrowLeft:'w',ArrowRight:'e'})[e.key]||e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+intro();
+}</script><script src="count.js" defer></script><script>addEventListener('load',()=>window.count?.({a:'saturn'}))</script></body></html>

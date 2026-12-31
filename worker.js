@@ -6,6 +6,7 @@
 //   POST /ship  a move in Space Ship of Death, see ship.js
 //   POST /jack  a move in blackjack, see jack.js
 //   POST /tomb  a move in the Tomb of King Tut, see tomb.js
+//   POST /saturn  a move in Two Jumps from Saturn, see saturn.js
 //   POST /chess chess between callers, see chess.js
 //   GET, POST /book  the Village's guestbook, and POST /deed its bell, see book.js
 //   GET  /village  the live town, see village.js
@@ -15,6 +16,7 @@ import { LETTER_SCHEMA, confirm, issuePage, issues, join, line, missing, sorry, 
 import { SHIP_SCHEMA, ship, tidy } from "./ship.js";
 import { JACK_SCHEMA, jack } from "./jack.js";
 import { TOMB_SCHEMA, tomb } from "./tomb.js";
+import { SATURN_SCHEMA, saturn } from "./saturn.js";
 import { CHESS_SCHEMA, chess, tidyChess } from "./chess.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
 import { CARD_SCHEMA, card, cards, desk, oneCard, tidyCards } from "./cards.js";
@@ -29,7 +31,7 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS stories_d ON stories (d)",
   "CREATE TABLE IF NOT EXISTS likes (story TEXT NOT NULL, me TEXT NOT NULL, net TEXT NOT NULL, PRIMARY KEY (story, me)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS salt (one INTEGER PRIMARY KEY CHECK (one = 1), v TEXT NOT NULL)",
-  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA, ...JACK_SCHEMA, ...TOMB_SCHEMA, ...CHESS_SCHEMA, ...MAP_SCHEMA, ...CARD_SCHEMA, ...BOOK_SCHEMA,
+  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA, ...JACK_SCHEMA, ...TOMB_SCHEMA, ...SATURN_SCHEMA, ...CHESS_SCHEMA, ...MAP_SCHEMA, ...CARD_SCHEMA, ...BOOK_SCHEMA,
 ];
 let ready, salt, news = { at: 0, map: new Map() }, tops = new Map();
 
@@ -132,6 +134,7 @@ export default {
       else if (req.method === "POST" && url.pathname === "/ship") out = from === site ? await ship(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/jack") out = from === site ? await jack(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/tomb") out = from === site ? await tomb(req, env, network) : [403, { error: "only from the page" }];
+      else if (req.method === "POST" && url.pathname === "/saturn") out = from === site ? await saturn(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/chess") out = from === site ? await chess(req, env, network) : [403, { error: "only from the page" }];
       else if (["GET", "POST"].includes(req.method) && ["/stats", "/stats.csv"].includes(url.pathname)) return await statsPage(req, env, url).catch(sorry);
       else if (req.method === "POST" && url.pathname === "/join") out = from === site ? await join(req, env, network) : [403, { error: "only from the page" }];

@@ -21,7 +21,7 @@ export const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toI
 export const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-export const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "chess", "map", "paper", "radio", "recognition", "sources", "village", "coffee", "seniors", "sundays"], ACTS = ["print", "cup", "deed", "book", "town", "radio", "cert", "dial", "nib", "booth", "ship", "jack", "tomb", "chess", "card", "spread", ...["nib", "ship", "jack", "tomb", "chess"].map(g => g + "end")], ON = ["iPhone", "iPad", "Android", "Computer"];
+export const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "saturn", "chess", "map", "paper", "radio", "recognition", "sources", "village", "coffee", "seniors", "sundays"], ACTS = ["print", "cup", "deed", "book", "town", "radio", "cert", "dial", "nib", "booth", "ship", "jack", "tomb", "saturn", "chess", "card", "spread", ...["nib", "ship", "jack", "tomb", "chess", "saturn"].map(g => g + "end")], ON = ["iPhone", "iPad", "Android", "Computer"];
 export const RADIO = { front: "Front Page", people: "People", animals: "Animals", science: "Science", health: "Health", arts: "Arts", sports: "Sports", smiles: "Smiles" };
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
@@ -87,7 +87,7 @@ export async function hit(req, env, published) {
   sofar.n = done[0].results[0].n;
   if (came) await env.DB.batch([forget(env), env.DB.prepare("INSERT INTO arrivals (at, n, how) VALUES (?, ?, ?)").bind(Date.now(), times, came)]);
   // A call to the BBS or a visit to one of the shared games puts a pin on the callers' map.
-  if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack", "tomb", "chess"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
+  if (rows.some(r => r[0] === "act" && ["dial", "ship", "jack", "tomb", "saturn", "chess"].includes(r[1]))) await pin(env.DB, req.cf, d)?.run();
   return [200, {}];
 }
 const HOUR = 3600e3;
@@ -183,7 +183,7 @@ async function readersPage(env) {
 export const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 export const span = s => s < 3600 ? mins(s) : `${(s / 3600).toFixed(1)} hours`;
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-export const NAMES = { home: "The news page", coffee: "The Coffee Shop", seniors: "For senior centers", sundays: "Past Sunday emails", cup: "Finished a cup at the Coffee Shop", deed: "Rang the Good Deed Bell", book: "Signed the guestbook", village: "The Village", town: "Walked into the Village", about: "Why I made this", sources: "Where our news comes from", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard", spread: "Shared the whole page", paper: "The Good News Paper", radio: "Good News Radio", recognition: "Recognition", cert: "Printed a certificate", print: "Printed the Good News Paper" };
+export const NAMES = { home: "The news page", coffee: "The Coffee Shop", seniors: "For senior centers", sundays: "Past Sunday emails", cup: "Finished a cup at the Coffee Shop", deed: "Rang the Good Deed Bell", book: "Signed the guestbook", village: "The Village", town: "Walked into the Village", about: "Why I made this", sources: "Where our news comes from", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", saturn: "Two Jumps from Saturn", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard", spread: "Shared the whole page", paper: "The Good News Paper", radio: "Good News Radio", recognition: "Recognition", cert: "Printed a certificate", print: "Printed the Good News Paper" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[1, "Today"], [-1, "Yesterday"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 const rangeOf = url => { const q = +url.searchParams.get("days"); return url.searchParams.has("days") && RANGES.some(r => r[0] === q) ? q : 30; };
@@ -200,7 +200,7 @@ export function pubOf(v) {
   return "";
 }
 export const BEGAN = "2026-12-31", LATER = ["share", "save", "no", "listen", "joined"];      // these were not counted before that day
-export const GAMES = [["nib", "Nobody Saw Nib", "days solved"], ["ship", "Space Ship of Death", "targets caught"], ["jack", "Blackjack", "hands finished"], ["tomb", "The Tomb of King Tut", "times King Tut was found"], ["chess", "Chess by Phone Call", "games finished"]];
+export const GAMES = [["nib", "Nobody Saw Nib", "days solved"], ["ship", "Space Ship of Death", "targets caught"], ["jack", "Blackjack", "hands finished"], ["tomb", "The Tomb of King Tut", "times King Tut was found"], ["saturn", "Two Jumps from Saturn", "times the secret port was found"], ["chess", "Chess by Phone Call", "games finished"]];
 async function numbers(env, url) {
   let late = "";
   await daily(env, true).catch(e => { console.error(e); late = " The newsletter count may be out of date."; });

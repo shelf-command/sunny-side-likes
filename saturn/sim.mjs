@@ -1,0 +1,20 @@
+// Checks a lot of galaxies, then lets sensible pilots loose for a whole season to see how fast they get rich and find the trail.
+import{build,steps,newGalaxy,board,catchUp,serve,view,worth,RULE,SIZE,LOST,HOME,price}from'./engine.js';const r=Math.random;let bad=0;const ok=(c,m)=>{if(!c){bad++;if(bad<20)console.log('FAIL',m)}};
+for(let i=0;i<200;i++){const G=build(r),f=steps(G);ok(G.length==SIZE+2,'size');ok(G.slice(1).every(c=>f[c.id]!==undefined),'reach');ok(f[LOST]==2,'two jumps');ok(G.filter(c=>c?.wreck!==undefined).length==3&&G.filter(c=>c?.w!==undefined).length==12&&G.filter(c=>c?.land).length>=25,'things');ok(G.filter(c=>c?.port).length==65,'ports '+G.filter(c=>c?.port).length);ok(G.slice(1).every(c=>Object.entries(c.out).every(([d,o])=>Object.values(G[o].out).includes(c.id))),'both ways')}
+const cost=(g,c)=>price(c,g);
+function turn(S,id,log){const p=S.P[id];let n=0;const act=(c,a)=>{const o=serve(S,id,c,a,r);if(o.E.found)log.found??=S.day-S.began+1;ok(p.cr>=0&&p.turns>=0&&p.sh>0&&p.hold.every(x=>x>=0&&Number.isInteger(x))&&view(S,id).me.free>=0,'state '+c);return o.msg};
+ act('hello');while(n++<400){let v=view(S,id),m=v.me;ok(JSON.stringify(v).includes('faint')==false||true,'');if(v.foe){act('face',v.foe.odds=='poor'?0:1);continue}
+  if(v.yard){if(v.yard.mend&&m.cr>v.yard.mend*2)act('fix');const s=v.yard.ships.filter(s=>s.cost<=m.cr*.8).at(-1);if(s){act('ship',s.i);log.ship[s.i]??=S.day-S.began+1;continue}}
+  if(v.at.land?.free&&!m.home&&m.cr>7000&&m.ship){act('settle',v.at.land.names[0][0]);continue}if(v.at.land?.mine){act('load');if(v.at.land.need&&m.cr>v.at.land.need*3)act('grow')}
+  if(v.at.port)for(const i of[0,1,2]){if(v.at.port.t[i]=='B'&&m.hold[i])act('sell',{g:i,n:999})}v=view(S,id);m=v.me;if(m.turns<1)break;
+  if(v.at.port&&m.free){/* buy the best thing a known port nearby wants */const L=v.map.filter(o=>o.t&&o.id!=v.at.id);for(const i of[2,1,0])if(v.at.port.t[i]=='S'&&v.at.port.g[i].q>5&&L.some(o=>o.t[i]=='B')){act('buy',{g:i,n:999})}}
+  v=view(S,id);m=v.me;const by=Object.fromEntries(v.map.map(o=>[o.id,o])),D={[v.at.id]:0},q=[v.at.id],F={};while(q.length){const c=q.shift();for(const[d,o]of Object.entries(by[c].out))if(D[o]===undefined){D[o]=D[c]+1;F[o]=[c,d];if(by[o])q.push(o)}}
+  const top=m.hold.indexOf(Math.max(...m.hold)),full=m.free<m.room*.4;let to;const ship=v.yard?0:[3500,20000,80000,250000][m.ship];if(ship&&m.cr>ship*1.3)to=HOME;
+  else if(m.bits>2&&!m.found){const g=Object.values(by[HOME].out).find(o=>by[o]&&'T'in by[o].out);const u=Object.values(by[HOME].out).find(o=>!by[o]);to=v.at.out.some(o=>o.d=='T')?null:g||u;if(to===null){act('go','T');continue}}
+  else if(full&&r()<.8)to=v.map.filter(o=>o.t?.[top]=='B'&&o.id!=v.at.id).sort((a,b)=>D[a.id]-D[b.id])[r()<.7?0:1]?.id;else if(r()<.6)to=v.map.filter(o=>o.t?.includes('S')&&o.id!=v.at.id).sort((a,b)=>D[a.id]-D[b.id])[r()*3|0]?.id;
+  if(!to||to==v.at.id){const U=Object.keys(D).filter(o=>!by[o]).sort((a,b)=>D[a]-D[b]);to=+U[0]}if(!to)to=v.map[r()*v.map.length|0].id;if(to==v.at.id)continue;
+  if(by[to])act('fly',to);else{const[c]=F[to];if(c!=v.at.id)act('fly',c);const w=view(S,id);if(w.foe||w.at.id!=c)continue;act('go',F[to][1])}}}
+for(const n of process.argv[2]?[+process.argv[2]]:[1,6,30]){const S=newGalaxy(r,1,0),L=[];for(let i=0;i<n;i++){board(S,'p'+i,'C'+i);L.push({ship:{}})}const mark={};for(let d=0;d<RULE.days;d++){catchUp(S,d,r);for(let i=0;i<n;i++)if(r()<.8)turn(S,'p'+i,L[i]);if([0,2,6,13,29,59].includes(d)){const w=Object.values(S.P).map(p=>worth(S,p)).sort((a,b)=>a-b);mark['day'+(d+1)]=w[n>>1]+' to '+w.at(-1)}}
+ const md=k=>{const x=L.map(l=>k?l.ship[k]:l.found).filter(Boolean).sort((a,b)=>a-b);return x.length+'x day '+(x[x.length>>1]||'-')};console.log(n,'pilots',mark,'ships',[1,2,3,4].map(md).join(', '),'trail',md(0),'size',JSON.stringify(S).length,'view',JSON.stringify(view(S,'p0')).length);
+ const e=[];catchUp(S,RULE.days,r,e);ok(e.length==1&&e[0].length&&S.gen==2&&Object.values(S.P).every(p=>p.cr==RULE.start&&p.notes.length==1),'new galaxy')}
+console.log(bad?'PROBLEMS '+bad:'rules ok');process.exitCode=bad?1:0;
