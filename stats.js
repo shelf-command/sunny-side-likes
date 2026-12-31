@@ -27,6 +27,7 @@ const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|ora
 // How someone arrived, from the site that sent them.
 const WAYS = [
   ["The printed paper", /^paper$/],
+  ["A story someone shared", /^share$/],
   ["AI assistants", /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|copilot\.com|grok\.com|deepseek\.com|meta\.ai|mistral\.ai|you\.com|poe\.com)$/],
   ["Email", /^newsletter$|^email$|(^|\.)(mail\.google\.com|mail\.yahoo\.com|outlook\.(live|office)\.com|com\.google\.android\.gm)$/],
   ["Google search", /(^|\.)google\.[a-z.]{2,6}$|^com\.google\.android\.googlequicksearchbox$/],
