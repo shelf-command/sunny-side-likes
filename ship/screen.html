@@ -32,6 +32,7 @@ const AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValu
 async function call(cmd,a,next,extra){if(busy)return;busy=true;const slow=setTimeout(()=>m.classList.add('wait'),350);let o,ok=false;
   try{const q=await fetch(API,{method:'POST',body:JSON.stringify({key:code,do:cmd,a,...extra}),signal:AbortSignal.timeout?.(12000)});o=await q.json();ok=q.ok}catch{o={error:'line',t:'The line dropped.'}}
   clearTimeout(slow);m.classList.remove('wait');busy=false;if(!ok)return trouble(o,cmd,a,next,extra);
+  if(cmd=='attack'&&o.msg?.hit)window.count?.({a:'shipend'});
   S=o.S;me=S.P[S.me];msg=o.msg;heard=o.heard||null;const N=me.night;
   if(o.moved&&(extra||o.moved=='new'))return welcome();if(o.moved)msg={t:'You were gone more than 30 days, so your old bunk went to somebody new. Here is a fresh one.'};
   if(cmd!='seen'&&(o.rep||N.notes.length||(cmd=='hello'&&N.steps)))return morning(o.rep||cmd=='hello');next()}

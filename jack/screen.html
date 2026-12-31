@@ -84,7 +84,7 @@ async function table(had){const h=S.hand,said=msg;msg='';page('BLACKJACK');const
   if(!first){card(dc,h.d[0]);down()}dn.textContent=h.done?'':'shows '+points([h.d[0]]);
   if(!h.done){btn('[H] HIT',()=>call('hit',0,()=>table(h.p.length)),'hot','h',pad);btn('[S] STAND',()=>call('stand',0,()=>table(h.p.length)),'','s',pad);if(h.p.length==2&&S.credits>=h.bet*2)btn(`[D] DOUBLE TO ${h.bet*2}`,()=>call('double',0,()=>table(h.p.length)),'q','d',pad);return}
   for(let i=1;i<h.d.length;i++){if(!await beat())return;if(i==1)dc.lastChild.remove();card(dc,h.d[i]);dn.textContent=points(h.d.slice(0,i+1))}if(!await beat())return;
-  bn.textContent=N(S.bank);end.textContent=SAID[h.how]+(h.won>0?` Plus ${N(h.won)}.`:h.won<0?` You lose ${N(-h.won)}.`:'')+` You have ${cr(S.credits)}.`+(S.record?' Your best ever!':'');
+  if(had<99)window.count?.({a:'jackend'});bn.textContent=N(S.bank);end.textContent=SAID[h.how]+(h.won>0?` Plus ${N(h.won)}.`:h.won<0?` You lose ${N(-h.won)}.`:'')+` You have ${cr(S.credits)}.`+(S.record?' Your best ever!':'');
   if(S.broke){el('div','boom','YOU BROKE THE BANK!',pad);el('p','',`You cleaned out the last ${cr(S.broke.had)}. Your name goes on the wall, and the house starts a new bank of ${N(S.broke.now)}.`,pad);btn('SEE THE WALL',()=>call('board',0,wall),'q',0,pad)}
   if(S.credits<1)el('p','','That was your last credit. Call back tomorrow for a fresh 100.',pad);else if(S.hands<1)el('p','','That was your last hand for today. Call back tomorrow for a fresh 100.',pad);
   else{const n=Math.min(bet,S.credits,100);btn(`[N] NEXT HAND, BET ${n}`,()=>{call('bet',n,()=>S.msg?menu():table(0))},'hot','n',pad);btn('[C] CHANGE BET',wager,'q','c',pad)}

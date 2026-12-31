@@ -34,6 +34,7 @@ export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCode
 const safe = s => String(s ?? "").replace(/\{\{+|\}\}+/g, " ");      // Resend fills in {{{...}}}, so stories may not contain any
 export const secret = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
 
+import { day } from "./stats.js";
 export async function resend(env, method, path, body, key) {
   for (let go = 1; ; go++) {
     const r = await fetch((env.RESEND_API || "https://api.resend.com") + path, {
@@ -181,6 +182,7 @@ async function enroll(env, email) {
 }
 async function done(env, token) {
   await env.DB.batch([env.DB.prepare("UPDATE pending SET email = '' WHERE token = ?").bind(token), env.DB.prepare("DELETE FROM waiting WHERE token = ?").bind(token)]);
+  await env.DB.prepare("INSERT INTO stats VALUES (?, 'joined', '', 1) ON CONFLICT (day, k, v) DO UPDATE SET n = n + 1").bind(day()).run();      // a daily total for the owner's page
   if (await add(env, "members", 1) >= NEAR) await tell(env, "near", "Your newsletter is close to 1,000 readers",
     "About 900 people have signed up for the Sunday newsletter.\n\nResend's free plan stops sending the Sunday issue once the list passes 1,000. New people can still sign up, but the issue will not go out until the plan is moved up.\n\nTo stay ahead of it, open https://resend.com/settings/billing and move the marketing plan up one step.");
 }

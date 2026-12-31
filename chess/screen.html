@@ -106,12 +106,12 @@ function table(g){const said=msg;msg='';page('CHESS');const me=turn,here=()=>me=
     if(pick!=null&&!legal(g.s).some(x=>x[0]==pick)){st.textContent=inCheck(g.s)?'You are in check, and that piece can\'t help.':'That piece can\'t move right now.'}}
   // A move to another caller can't be taken back once sent, so it is shown first. The house doesn't mind.
   function aim(x){want=x;pick=null;if(g.foe.house){want=null;return hmove(x)}trial=play(g.s,x);paint()}
-  const send=()=>call('move',[g.id,g.mv.length,...want],land),act=(d,...x)=>call(d,[g.id,...x],land);
+  const done=o=>{if(o.game?.over)window.count?.({a:'chessend'});land(o)},send=()=>call('move',[g.id,g.mv.length,...want],done),act=(d,...x)=>call(d,[g.id,...x],done);
   function chat(){page('SAY SOMETHING');say(`To ${g.foe.name}:`);const d=el('div','two');LINES.forEach((t,i)=>btn(t,()=>act('say',i),'q',0,d));btn('BACK',()=>table(g))}
   function quit(){page(g.foe.house?'GIVE UP?':'DRAW OR GIVE UP');if(!g.foe.house){say('Offer a draw if neither of you seems able to win. The game goes on until they answer.');btn('OFFER A DRAW',()=>act('draw'));say(g.mv.length<10?'The game has barely started. If you stop now, it is called off and nobody loses.':`If you give up, ${g.foe.name} wins.`)}btn('GIVE UP',()=>{if(!g.foe.house)return act('resign');H(null);code?home():start()});btn('KEEP PLAYING',()=>table(g),'hot')}
 
   // The house thinks on this phone.
-  function hmove(x){T.names.push(san(g.s,x));g.mv.push(x);g.s=play(g.s,x);settle();pick=null;paint();if(!g.over&&g.s.t!=g.me)reply()}
+  function hmove(x){T.names.push(san(g.s,x));g.mv.push(x);g.s=play(g.s,x);settle();if(g.over)window.count?.({a:'chessend'});pick=null;paint();if(!g.over&&g.s.t!=g.me)reply()}
   function settle(){let s=START,seen=[keyOf(s)];for(const x of g.mv){s=play(s,x);if(!s.h)seen=[];seen.push(keyOf(s))}g.seen=seen;const e=ending(s,seen);if(e){g.over=true;g.how=e.how;g.won=e.won}H({lv:g.lv,me:g.me,mv:g.mv,over:g.over})}
   async function reply(){thinking=true;paint();const t0=Date.now(),n=g.mv.length;let x;try{x=await ponder(g.s,g.seen,HOUSE[g.lv].o)}catch{x=think(g.s,g.seen,{...HOUSE[g.lv].o,ms:500})}await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-t0))));if(!here()||g.mv.length!=n)return;thinking=false;hmove(x)}
   function undo(){g.mv.splice(g.mv.length-(g.s.t==g.me?2:1));table(open(H({lv:g.lv,me:g.me,mv:g.mv})))}
