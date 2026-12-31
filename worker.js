@@ -6,6 +6,7 @@
 //   POST /jack  a move in blackjack, see jack.js
 //   POST /tomb  a move in the Tomb of King Tut, see tomb.js
 //   POST /chess chess between callers, see chess.js
+//   GET, POST /book  the Village's guestbook, and POST /deed its bell, see book.js
 //   GET  /village  the live town, see village.js
 //   POST /card  a postcard from a caller, and /cards, /desk: see cards.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
@@ -16,6 +17,7 @@ import { TOMB_SCHEMA, tomb } from "./tomb.js";
 import { CHESS_SCHEMA, chess, tidyChess } from "./chess.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
 import { CARD_SCHEMA, card, cards, desk, oneCard, tidyCards } from "./cards.js";
+import { BOOK_SCHEMA, readBook, ring, signBook, tidyBook } from "./book.js";
 import { village } from "./village.js";
 export { Village } from "./village.js";
 import { STATS_SCHEMA, daily, day, forget, hit, statsPage, popular } from "./stats.js";
@@ -25,7 +27,7 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS stories_d ON stories (d)",
   "CREATE TABLE IF NOT EXISTS likes (story TEXT NOT NULL, me TEXT NOT NULL, net TEXT NOT NULL, PRIMARY KEY (story, me)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS salt (one INTEGER PRIMARY KEY CHECK (one = 1), v TEXT NOT NULL)",
-  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA, ...JACK_SCHEMA, ...TOMB_SCHEMA, ...CHESS_SCHEMA, ...MAP_SCHEMA, ...CARD_SCHEMA,
+  ...LETTER_SCHEMA, ...STATS_SCHEMA, ...SHIP_SCHEMA, ...JACK_SCHEMA, ...TOMB_SCHEMA, ...CHESS_SCHEMA, ...MAP_SCHEMA, ...CARD_SCHEMA, ...BOOK_SCHEMA,
 ];
 let ready, salt, news = { at: 0, map: new Map() }, tops = new Map();
 
@@ -100,7 +102,7 @@ export default {
       await (ready ??= setup(env.DB));
       await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
     };
-    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env), tidyChess(env)]))])).filter(r => r.status === "rejected");
+    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env), tidyBook(env), tidyChess(env)]))])).filter(r => r.status === "rejected");
     if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
   },
   async fetch(req, env) {
@@ -114,6 +116,9 @@ export default {
       if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
       else if (req.method === "GET" && url.pathname === "/popular") out = await popular(env);
       else if (req.method === "GET" && url.pathname === "/pins") out = await pins(env, day());
+      else if (req.method === "GET" && url.pathname === "/book") out = await readBook(env);
+      else if (req.method === "POST" && url.pathname === "/book") out = from === site ? await signBook(req, env, network) : [403, { error: "only from the page" }];
+      else if (req.method === "POST" && url.pathname === "/deed") out = from === site ? await ring(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "GET" && url.pathname === "/cards") out = await cards(env);
       else if (req.method === "GET" && url.pathname === "/card") out = await oneCard(url, env);
       else if (req.method === "POST" && url.pathname === "/card") out = from === site ? await card(req, env, network) : [403, { error: "only from the page" }];

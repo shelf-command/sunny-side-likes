@@ -6,6 +6,7 @@
 import { CITIES, MIDDLE } from "./map/cities.js";
 import { esc, FROM, missing, page, resend } from "./letter.js";
 import { day, signedIn } from "./stats.js";
+import { deskPages, judge } from "./book.js";
 export const CARD_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY AUTOINCREMENT, h TEXT NOT NULL UNIQUE, place TEXT NOT NULL, line TEXT NOT NULL, spot TEXT, pic TEXT NOT NULL, day TEXT NOT NULL, up INTEGER NOT NULL DEFAULT 0, told INTEGER NOT NULL DEFAULT 0, net TEXT)",
 ];
@@ -99,6 +100,7 @@ export async function desk(req, env) {
   if (req.method === "POST") {
     if (!["same-origin", null].includes(req.headers.get("sec-fetch-site"))) return page("Not from here", "<p>Please open the page itself and try again.</p>", 403);
     const f = await req.formData(), id = Number(f.get("id")), what = f.get("do");
+    if (f.get("book")) { if (Number.isInteger(id)) await judge(db, id, what); return back("/desk"); }
     if (Number.isInteger(id) && what === "yes") await db.prepare("UPDATE cards SET up = 1 WHERE id = ?").bind(id).run();
     if (Number.isInteger(id) && what === "no") await db.prepare("DELETE FROM cards WHERE id = ?").bind(id).run();
     kept.at = 0;
@@ -106,7 +108,7 @@ export async function desk(req, env) {
   }
   const { results } = await db.prepare("SELECT id, place, line, day, pic, up FROM cards ORDER BY up, CASE up WHEN 0 THEN id ELSE -id END LIMIT 60").all();
   const show = r => `<section><pre role="img" aria-label="A picture drawn in letters">${esc(r.pic)}</pre><p><b>${esc(r.place)}</b><br>${esc(r.line)}<br><small>Mailed ${r.day}</small></p><form method="post"><input type="hidden" name="id" value="${r.id}">${r.up ? "" : '<button class="b" name="do" value="yes">Show it</button>'}<button name="do" value="no">${r.up ? "Take it down for good" : "No, throw it away"}</button></form></section>`;
-  const wait = results.filter(r => !r.up), up = results.filter(r => r.up);
-  return page("Postcards", `<style>pre{background:#0b2b33;color:#e6fbf6;font:min(calc((100vw - 64px)/49),11px)/1.15 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;padding:12px;border-radius:12px;overflow:hidden;margin:0;min-height:20em}section{padding:18px 0;border-top:1px solid #e6dfcd}</style>
-<p>Say yes only if you'd be glad to hang it on your own wall. If a face or a word gives you pause, throw it away. Nobody is told why.</p><h2>${wait.length ? `Waiting for you: ${wait.length}` : "Nothing is waiting"}</h2>${wait.map(show).join("")}<h2>In the rack</h2>${up.map(show).join("") || "<p>Nothing yet.</p>"}<p><a class="b" href="/stats">Your numbers</a></p>`);
+  const wait = results.filter(r => !r.up), up = results.filter(r => r.up), book = await deskPages(db);
+  return page("Waiting for your yes", `<style>pre{background:#0b2b33;color:#e6fbf6;font:min(calc((100vw - 64px)/49),11px)/1.15 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;padding:12px;border-radius:12px;overflow:hidden;margin:0;min-height:20em}section{padding:18px 0;border-top:1px solid #e6dfcd}</style>
+<p>Say yes only if you'd be glad to hang it on your own wall. If a face or a word gives you pause, throw it away. Nobody is told why.</p><h2>Guestbook: ${book.n ? `${book.n} waiting` : "nothing waiting"}</h2>${book.waiting}<h2>Postcards: ${wait.length ? `${wait.length} waiting` : "nothing waiting"}</h2>${wait.map(show).join("")}<h2>In the guestbook now</h2>${book.shown || "<p>Nothing yet.</p>"}<h2>In the postcard rack now</h2>${up.map(show).join("") || "<p>Nothing yet.</p>"}<p><a class="b" href="/stats">Your numbers</a></p>`);
 }

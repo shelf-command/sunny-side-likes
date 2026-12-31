@@ -2,11 +2,11 @@
 //   GET /village?a=animal&c=colour&f=first word&s=second word&p=1 to show a state   (a live connection, from the page only)
 // Nobody can type anything here: a name is two numbers from the page's own word lists, and a line is the number of a
 // ready-made one. Nothing is stored. Who is here lives only on the open connections, and is gone when they close.
-//   visitor to town:  {m:[x,y]} walk there   {s:n} say line n   {e:n} a wave, a heart, a laugh or a dance
+//   visitor to town:  {m:[x,y]} walk there   {s:n} say line n   {e:n} a wave, a heart, a laugh, a dance or the bell
 //   town to visitor:  {you:id, st:"Ohio", all:[...]}  {in:person}  {id,m}  {id,s}  {id,e}  {out:id}
 import { DurableObject } from "cloudflare:workers";
 import { placeOf } from "./letter.js";
-export const TOWN = { w: 2800, top: 560, h: 1000, most: 60, network: 8, animals: 10, colours: 8, first: 66, second: 64, lines: 120, moves: 4 };
+export const TOWN = { w: 2800, top: 560, h: 1000, most: 60, network: 8, animals: 10, colours: 8, first: 66, second: 64, lines: 120, moves: 5 };
 const whole = (v, n) => { const i = Number(v); return v !== null && v !== "" && Number.isInteger(i) && i >= 0 && i < n ? i : -1; };
 // What a visitor asked for, or nothing if any of it is off the lists.
 export function guest(q) {
