@@ -12,6 +12,9 @@
   "routes": [{ "pattern": "go.andnowgoodnews.com", "custom_domain": true }, { "pattern": "www.andnowgoodnews.com/*", "zone_name": "andnowgoodnews.com" }],
   "workers_dev": true,
   "preview_urls": true,
+  // The Village: one live town that everybody walks around in. It stores nothing. See village.js.
+  "durable_objects": { "bindings": [{ "name": "VILLAGE", "class_name": "Village" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Village"] }],
   "triggers": { "crons": ["11 * * * *"] },
   // Cloudflare fills in the real id when the Deploy button creates the database.
   "d1_databases": [{ "binding": "DB", "database_name": "sunny-side-likes", "database_id": "5280fd2b-b208-49d4-9654-9bbe774904a4" }]

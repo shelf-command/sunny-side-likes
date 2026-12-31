@@ -6,6 +6,7 @@
 //   POST /jack  a move in blackjack, see jack.js
 //   POST /tomb  a move in the Tomb of King Tut, see tomb.js
 //   POST /chess chess between callers, see chess.js
+//   GET  /village  the live town, see village.js
 //   POST /card  a postcard from a caller, and /cards, /desk: see cards.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
 import { LETTER_SCHEMA, confirm, issuePage, join, line, missing, sorry, weekly } from "./letter.js";
@@ -15,6 +16,8 @@ import { TOMB_SCHEMA, tomb } from "./tomb.js";
 import { CHESS_SCHEMA, chess, tidyChess } from "./chess.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
 import { CARD_SCHEMA, card, cards, desk, oneCard, tidyCards } from "./cards.js";
+import { village } from "./village.js";
+export { Village } from "./village.js";
 import { STATS_SCHEMA, daily, day, forget, hit, statsPage, popular } from "./stats.js";
 const DAYS = [1, 3, 7, 30], SAME_NETWORK = 20;   // most likes one network can give one story
 const SCHEMA = [
@@ -107,6 +110,7 @@ export default {
     let out = [404, { error: "not found" }];
     try {
       await (ready ??= setup(env.DB));
+      if (req.method === "GET" && url.pathname === "/village") return from === site ? await village(req, env, network) : Response.json({ error: "only from the page" }, { status: 403 });
       if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
       else if (req.method === "GET" && url.pathname === "/popular") out = await popular(env);
       else if (req.method === "GET" && url.pathname === "/pins") out = await pins(env, day());
