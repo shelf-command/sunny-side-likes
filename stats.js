@@ -76,7 +76,7 @@ export async function hit(req, env, published) {
   else if (typeof b.o === "string" && /^[0-9a-f]{10}$/.test(b.o)) {
     const i = await published(env, b.o);
     if (i && ["share", "save", "no"].includes(b.x)) put(b.x, `${i.t} (${i.pub})`.slice(0, 240));
-    else if (i && !b.x) { put("open"); for (const t of new Set([i.topic, i.a && "animals"])) if (t) put("read", t); put("story", `${i.t} (${i.pub})`.slice(0, 240)); }
+    else if (i && !b.x) { put("open"); for (const t of new Set([i.topic, i.a && "animals"])) if (t) put("read", t); if (b.f === 1) put("first", i.id); put("story", `${i.t} (${i.pub})`.slice(0, 240)); }
   } else return [400, { error: "bad request" }];
   if (!rows.length) return [200, {}];
   if (sofar.day !== d) sofar = { day: d, n: 0 };
@@ -102,9 +102,18 @@ async function rightNow(env) {
 }
 // Which topics people tap and read most, best first, for the buttons on the front page. Only the order leaves here, never
 // the numbers. It counts the two weeks ending yesterday, so the buttons change at most once a day.
+// Also a small lift for stories several readers liked or opened. A like counts once per reader and an open once per device.
+// Three likes or eight openers start it. Opens weigh less, because stories near the top get opened more just for being there.
+export const lift = (likes, opens) => likes < 3 && opens < 8 ? 0 : Math.round(Math.min(.3, .04 * likes + .01 * opens) * 50) / 50;
+async function lifts(env, d) {
+  const [liked, opened] = await env.DB.batch([env.DB.prepare("SELECT id, n FROM stories WHERE d >= ? AND n > 0").bind(shift(d, -7)), env.DB.prepare("SELECT v AS id, SUM(n) AS n FROM stats WHERE k = 'first' AND day >= ? GROUP BY v").bind(shift(d, -7))]);
+  const likes = new Map(liked.results.map(r => [r.id, r.n])), opens = new Map(opened.results.map(r => [r.id, r.n])), out = {};
+  for (const id of new Set([...likes.keys(), ...opens.keys()])) { const n = lift(likes.get(id) || 0, opens.get(id) || 0); if (n) out[id] = n; }
+  return out;
+}
 export async function popular(env, d = day()) {
   const { results } = await env.DB.prepare("SELECT v, SUM(CASE k WHEN 'topic' THEN n * 2 ELSE n END) AS n FROM stats WHERE k IN ('topic', 'read') AND v <> 'other' AND day >= ? AND day < ? GROUP BY v ORDER BY n DESC, v").bind(shift(d, -14), d).all();
-  return [200, { topics: results.reduce((a, r) => a + r.n, 0) < 40 ? [] : results.map(r => r.v) }];
+  return [200, { topics: results.reduce((a, r) => a + r.n, 0) < 40 ? [] : results.map(r => r.v), lift: await lifts(env, d) }];
 }
 // Once a day (and whenever the owner looks): how many people are on the newsletter list, and all likes so far.
 export async function daily(env, force) {
