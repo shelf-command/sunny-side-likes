@@ -5,6 +5,7 @@
 // Signing in: the page emails OWNER a six-digit code. The browser then stays signed in for 180 days.
 import { OWNERS_HANDLE, claim } from "./ship.js";
 import { pin } from "./map.js";
+import { reportPage } from "./report.js";
 import { esc, FROM, missing, page, placeOf, readers, resend, secret } from "./letter.js";
 import { NOBODY, US, US_BOX, WORLD, WORLD_BOX } from "./shapes.js";
 export const STATS_SCHEMA = [
@@ -16,12 +17,12 @@ export const STATS_SCHEMA = [
 ];
 const DAY = 864e5, STAY = 180 * DAY, CODE = 15 * 60e3;
 export const day = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOString().slice(0, 10);
-const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
+export const shift = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOString().slice(0, 10);
+export const monday = d => shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
 
 // ---- Counting
-const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "chess", "map", "paper", "radio", "recognition", "sources", "village", "coffee", "seniors", "sundays"], ACTS = ["print", "cup", "deed", "book", "town", "radio", "cert", "dial", "nib", "booth", "ship", "jack", "tomb", "chess", "card", "spread", ...["nib", "ship", "jack", "tomb", "chess"].map(g => g + "end")], ON = ["iPhone", "iPad", "Android", "Computer"];
-const RADIO = { front: "Front Page", people: "People", animals: "Animals", science: "Science", health: "Health", arts: "Arts", sports: "Sports", smiles: "Smiles" };
+export const PAGES = ["home", "about", "privacy", "send", "bbs", "ship", "blackjack", "tomb", "chess", "map", "paper", "radio", "recognition", "sources", "village", "coffee", "seniors", "sundays"], ACTS = ["print", "cup", "deed", "book", "town", "radio", "cert", "dial", "nib", "booth", "ship", "jack", "tomb", "chess", "card", "spread", ...["nib", "ship", "jack", "tomb", "chess"].map(g => g + "end")], ON = ["iPhone", "iPad", "Android", "Computer"];
+export const RADIO = { front: "Front Page", people: "People", animals: "Animals", science: "Science", health: "Health", arts: "Arts", sports: "Sports", smiles: "Smiles" };
 const ROBOT = /[\w-]*(?:bot|crawler|spider)\b|slurp|headless|lighthouse|preview|facebookexternal|python|curl|wget/i;
 // Visits from the big hosting companies are programs far more often than people.
 const HOSTING = /amazon|aws|google|microsoft|digitalocean|ovh|hetzner|linode|oracle|alibaba|tencent|contabo|vultr|choopa|scaleway|leaseweb|facebook|meta platforms/i;
@@ -36,7 +37,7 @@ const WAYS = [
   ["Social media", /(^|\.)(facebook\.com|instagram\.com|threads\.(net|com)|t\.co|x\.com|twitter\.com|reddit\.com|linkedin\.com|lnkd\.in|pinterest\.com|tiktok\.com|youtube\.com|bsky\.app|nextdoor\.com)$|^(facebook|instagram|reddit|linkedin|youtube|tiktok)$/],
   ["Links you named", /^[a-z0-9-]+$/],       // a real site always has a dot in its name
 ];
-const way = from => from === "direct" ? "Direct" : WAYS.find(w => w[1].test(from))?.[0] || "Links on other sites";
+export const way = from => from === "direct" ? "Direct" : WAYS.find(w => w[1].test(from))?.[0] || "Links on other sites";
 const BUSY = 6000;      // past this many a day, count one in ten and multiply, so a viral day cannot use up the database's free daily writes
 let recent = new Map(), minute = 0, sofar = { day: "", n: 0 };
 export async function hit(req, env, published) {
@@ -163,6 +164,7 @@ export async function statsPage(req, env, url) {
   }
   if (url.searchParams.has("now")) return new Response(await rightNow(env), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" } });
   if (url.searchParams.has("readers")) return readersPage(env);
+  if (url.searchParams.has("report")) return reportPage(env);
   if (url.searchParams.has("map")) return mapPage(env, url);
   return numbers(env, url);
 }
@@ -178,9 +180,10 @@ async function readersPage(env) {
 }
 
 // ---- The page
-const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+export const N = n => Math.round(n).toLocaleString("en-US"), nice = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+export const span = s => s < 3600 ? mins(s) : `${(s / 3600).toFixed(1)} hours`;
 const mins = s => s < 60 ? `${Math.round(s)} sec` : `${Math.floor(Math.round(s) / 60)}m ${Math.round(s) % 60}s`;
-const NAMES = { home: "The news page", coffee: "The Coffee Shop", seniors: "For senior centers", sundays: "Past Sunday emails", cup: "Finished a cup at the Coffee Shop", deed: "Rang the Good Deed Bell", book: "Signed the guestbook", village: "The Village", town: "Walked into the Village", about: "Why I made this", sources: "Where our news comes from", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard", spread: "Shared the whole page", paper: "The Good News Paper", radio: "Good News Radio", recognition: "Recognition", cert: "Printed a certificate", print: "Printed the Good News Paper" };
+export const NAMES = { home: "The news page", coffee: "The Coffee Shop", seniors: "For senior centers", sundays: "Past Sunday emails", cup: "Finished a cup at the Coffee Shop", deed: "Rang the Good Deed Bell", book: "Signed the guestbook", village: "The Village", town: "Walked into the Village", about: "Why I made this", sources: "Where our news comes from", privacy: "Privacy", send: "Send us your news", bbs: "BBS Games", ship: "Space Ship of Death", blackjack: "Blackjack", jack: "Opened Blackjack", tomb: "The Tomb of King Tut", chess: "Chess by Phone Call", map: "Callers’ Map", dial: "Dialed in to the BBS", nib: "Played Nobody Saw Nib", booth: "Used the Photo Booth", card: "Mailed a postcard", spread: "Shared the whole page", paper: "The Good News Paper", radio: "Good News Radio", recognition: "Recognition", cert: "Printed a certificate", print: "Printed the Good News Paper" };
 const TOPICS = { ai: "AI", planet: "Nature", culture: "Arts & Music", ufo: "UFOs and paranormal" };
 const RANGES = [[1, "Today"], [-1, "Yesterday"], [7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"], [0, "All"]];
 const rangeOf = url => { const q = +url.searchParams.get("days"); return url.searchParams.has("days") && RANGES.some(r => r[0] === q) ? q : 30; };
@@ -196,8 +199,8 @@ export function pubOf(v) {
   for (let i = v.length - 1, deep = 0; i > 0; i--) { if (v[i] === ")") deep++; else if (v[i] === "(" && !--deep) return v.slice(i + 1, -1); }
   return "";
 }
-const BEGAN = "2026-12-31", LATER = ["share", "save", "no", "listen", "joined"];      // these were not counted before that day
-const GAMES = [["nib", "Nobody Saw Nib", "days solved"], ["ship", "Space Ship of Death", "targets caught"], ["jack", "Blackjack", "hands finished"], ["tomb", "The Tomb of King Tut", "times King Tut was found"], ["chess", "Chess by Phone Call", "games finished"]];
+export const BEGAN = "2026-12-31", LATER = ["share", "save", "no", "listen", "joined"];      // these were not counted before that day
+export const GAMES = [["nib", "Nobody Saw Nib", "days solved"], ["ship", "Space Ship of Death", "targets caught"], ["jack", "Blackjack", "hands finished"], ["tomb", "The Tomb of King Tut", "times King Tut was found"], ["chess", "Chess by Phone Call", "games finished"]];
 async function numbers(env, url) {
   let late = "";
   await daily(env, true).catch(e => { console.error(e); late = " The newsletter count may be out of date."; });
@@ -211,7 +214,6 @@ async function numbers(env, url) {
   // Against the stretch just before, once there is a whole one to compare with. Small numbers swing too much for a percentage.
   const was = k => S.from && S.from >= first && !(LATER.includes(k) && S.from <= BEGAN) ? sum(k, S.from, S.to) : null;
   const versus = (n, b, say = N) => b === null ? "" : range === 1 ? `${say(b)} all day yesterday` : b < 20 ? `${say(b)} the ${S.len === 1 ? "day" : `${S.len} days`} before` : Math.round((n - b) / b * 100) === 0 ? "about the same as before" : `${n > b ? "▲ up" : "▼ down"} ${Math.abs(Math.round((n - b) / b * 100))}% from ${say(b)}`;
-  const span = s => s < 3600 ? mins(s) : `${(s / 3600).toFixed(1)} hours`;
   const tile = (n, what, more = "") => `<div class="t"><b>${n}</b><span>${what}</span>${more && `<small>${more}</small>`}</div>`;
   const top = async (k, most = 10) => (await env.DB.prepare("SELECT v, SUM(n) n FROM stats WHERE k = ? AND day >= ? AND day <= ? GROUP BY v ORDER BY n DESC, v LIMIT ?").bind(k, since, until, most).all()).results;
   const [ways, sites, stories, on, place, pages, acts, land, path, topic, read, bot, shared, saved, no, listen] = await Promise.all([["way"], ["from", 1000], ["story", 5000], ["on"], ["place"], ["page", 30], ["act", 100], ["land"], ["path"], ["topic"], ["read"], ["bot"], ["share"], ["save"], ["no"], ["listen"]].map(q => top(...q)));
@@ -237,7 +239,7 @@ svg{display:block;width:100%;max-width:640px;height:auto;touch-action:pan-y}svg 
 ${table("How they got here", ways)}<p class="q">“Direct” means they typed the address, used a bookmark or Home Screen icon, or their app didn’t say.</p>${table("Sites that sent them", from)}${table("Links you named", named, "None used yet. Make one below for each place you share the page, and its visits show up here.")}<div class="mk"><label for="mn"><b>Make a named link</b></label><input id="mn" maxlength="40" placeholder="Troy library" autocomplete="off"><label for="mp">Opens</label><select id="mp"><option value="">The news page</option>${["seniors", "paper", "radio", "village", "coffee", "bbs", "recognition"].map(p => `<option value="${p}">${esc(NAMES[p])}</option>`).join("")}</select><p id="ml" role="status"></p><button id="mc" hidden>Copy the link</button></div>${table(`Where they are <a class="map" href="/stats?map&amp;days=${range}">Map</a>`, place)}${table("Where they start", land)}${table("Where they go next", path)}${table("Pages opened", pages)}${table("Topics tapped", topic)}${table("Stories opened, by topic", read)}${table("Most opened stories", story)}${table("Most opened publishers", pubs)}${table("Most shared stories", shared)}${table("Most saved stories", saved)}${table("Marked “Not good news”", no)}<h2>Games</h2>${games.length ? `<div class="w"><table><tr><th>Game</th><th>Opened</th><th>Finished</th></tr>${games.map(([g, a, b, u]) => `<tr><td>${g}</td><td>${N(a)}</td><td>${N(b)}<br><small>${u}</small></td></tr>`).join("")}</table></div>` : `<p class="q">Nothing yet.</p>`}${table("Radio stations, by time played", listen, "Nothing yet.", span)}${table("Printing, radio and other things", act)}${table("What they read on", on)}${table("Bots, not counted above", bot, "None seen yet.")}
 <h2>Month by month</h2><div class="w"><table><tr><th>Month</th><th>Readers</th><th>New</th><th>Visits</th><th>Avg. visit</th><th>Stories opened</th><th>Newsletter</th></tr>${months.map(m => { const v = of(m, "visit"); return `<tr><td>${nice(m + "-01", { month: "short", year: "numeric" })}</td><td>${N(of(m, "month"))}</td><td>${N(of(m, "new"))}</td><td>${N(v)}</td><td>${v ? mins(of(m, "secs") / v) : "–"}</td><td>${N(of(m, "open"))}</td><td>${N(end(m, "readers"))}</td></tr>`; }).join("")}</table></div>
 <h2>Good to know</h2><p class="q">A “reader” is a browser, not a person, so someone who uses a phone and a computer counts twice. An iPhone can forget a reader who stays away for a week or more, and they then count as new. Any stretch that includes today runs a little low until the day is over. Sharing, saving, radio time, finished games and newsletter sign-ups have been counted since December 31, 2026. Bots are kept out of the reader numbers. The list of them is only the ones that run the page the way a browser does; simpler ones never show up here.</p>
-<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a></p><p class="q">This browser is signed in, so its visits are left out by themselves. For a browser or device you don’t sign in on, tap “Don’t count my visits” there.</p><h2>Guestbook and postcards</h2><p class="q">${mail ? `${N(mail)} waiting for your yes or no.` : "None waiting."} Nothing shows until you say yes.</p><p><a class="b" href="/desk">Open the approval desk</a></p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
+<p><a class="b" href="${esc(env.SITE)}?dontcount">Don’t count my visits</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats.csv">Download it all</a> <a class="b" style="background:#fff;color:#1b1a17" href="/stats?report">See this week’s report</a></p><p class="q">This browser is signed in, so its visits are left out by themselves. For a browser or device you don’t sign in on, tap “Don’t count my visits” there.</p><h2>Guestbook and postcards</h2><p class="q">${mail ? `${N(mail)} waiting for your yes or no.` : "None waiting."} Nothing shows until you say yes.</p><p><a class="b" href="/desk">Open the approval desk</a></p><h2>Your name in the game</h2><p class="q">Come aboard <a href="${esc(env.SITE)}ship">Space Ship of Death</a> under any name, then paste your call-back code here to become ${OWNERS_HANDLE}. Only you can.</p><form method="post"><label for="ship">Call-back code</label><br><input id="ship" name="ship" autocomplete="off" placeholder="XXXX-XXXX-XXXX" maxlength="16" style="font:inherit;font-size:18px;padding:12px;margin:6px 0 10px;width:100%;max-width:320px;border:1px solid #8a8373;border-radius:8px"><br><button name="do" value="handle">Make this me</button></form><form method="post"><button name="do" value="out">Sign out</button></form>`;
   return page("Your numbers", body, 200, `for(const g of document.querySelectorAll('[data-t]')){const f=()=>{document.getElementById('say').textContent=g.dataset.t};g.onpointerenter=f;g.onclick=f;g.onfocus=f}
 const box=document.getElementById('now'),look=async()=>{if(document.visibilityState!=='visible')return;try{const r=await fetch('/stats?now');if(r.ok&&!r.redirected)box.innerHTML=await r.text()}catch{}};setInterval(look,15000);document.addEventListener('visibilitychange',look);
 const I=i=>document.getElementById(i),link=()=>{const n=I('mn').value.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');I('mc').hidden=!n;I('mc').textContent='Copy the link';return I('ml').textContent=n?'${esc(env.SITE)}'+I('mp').value+'?from='+n:''};I('mn').oninput=I('mp').onchange=link;I('mc').onclick=async()=>{const u=link();try{await navigator.clipboard.writeText(u);I('mc').textContent='Copied'}catch{I('mc').textContent='Press and hold the link to copy it'}}`);

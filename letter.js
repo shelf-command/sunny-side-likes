@@ -202,7 +202,7 @@ export async function confirm(req, env, url) {
 }
 
 // ---- Each week's issue
-function ohio(ms) {
+export function ohio(ms) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(ms).map(x => [x.type, x.value]));
   const sunday = new Date(Date.parse(`${p.year}-${p.month}-${p.day}T12:00Z`) + (p.weekday === "Sat" ? 864e5 : 0)).toISOString().slice(0, 10);
   return { day: p.weekday, hour: +p.hour, sunday };
@@ -333,7 +333,7 @@ async function send(env, row) {
 
 // ---- Looks
 export const sorry = e => { console.error(e); return page("That did not work", "<p>Please go back and try again in a minute.</p>", 500); };
-const shell = (body, foot) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#fff;color:#1b1a17"><div style="max-width:560px;margin:0 auto;padding:28px 20px;font:18px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif">${body}<p style="margin-top:34px;padding-top:16px;border-top:1px solid #e6dfcd;font-size:14px;color:#5d584d">${foot}</p></div></body></html>`;
+export const shell = (body, foot) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#fff;color:#1b1a17"><div style="max-width:560px;margin:0 auto;padding:28px 20px;font:18px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif">${body}<p style="margin-top:34px;padding-top:16px;border-top:1px solid #e6dfcd;font-size:14px;color:#5d584d">${foot}</p></div></body></html>`;
 export function page(title, body, status = 200, script = "") {
   const nonce = script && secret();
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · ${NAME}</title><style>

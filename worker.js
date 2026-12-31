@@ -2,6 +2,7 @@
 //   POST /like  {"id": story, "on": true or false, "me": random id made on the device}
 //   POST /join  {"email": address}   and /confirm, /issue, /issues: the Sunday newsletter, see letter.js
 //   POST /hit   and /stats: anonymous daily totals and the owner's private page, see stats.js
+//   The Monday report, emailed to the owner: see report.js
 //   POST /ship  a move in Space Ship of Death, see ship.js
 //   POST /jack  a move in blackjack, see jack.js
 //   POST /tomb  a move in the Tomb of King Tut, see tomb.js
@@ -18,6 +19,7 @@ import { CHESS_SCHEMA, chess, tidyChess } from "./chess.js";
 import { MAP_SCHEMA, pins, tidyPins } from "./map.js";
 import { CARD_SCHEMA, card, cards, desk, oneCard, tidyCards } from "./cards.js";
 import { BOOK_SCHEMA, readBook, ring, signBook, tidyBook } from "./book.js";
+import { mondayReport, pulse } from "./report.js";
 import { village } from "./village.js";
 export { Village } from "./village.js";
 import { STATS_SCHEMA, daily, day, forget, hit, statsPage, popular } from "./stats.js";
@@ -87,7 +89,8 @@ async function top(url, env) {
 async function gather(env) {
   if (!env.GITHUB_TOKEN) return console.log("No GITHUB_TOKEN yet, so the hourly update is off.");
   const r = await fetch(new URL("news.json?" + Date.now(), env.SITE)).catch(() => null);
-  const built = r?.ok ? Date.parse((await r.json()).built) : 0;
+  const sheet = r?.ok ? await r.json().catch(() => null) : null, built = Date.parse(sheet?.built) || 0;
+  await (ready ??= setup(env.DB)).then(() => pulse(env, built, sheet?.sources)).catch(console.error);       // for the Monday report
   if (Date.now() - built < 50 * 60e3) return console.log("The news is fresh.");
   const go = await fetch(`${env.GITHUB_API || "https://api.github.com"}/repos/${env.REPO}/actions/workflows/update.yml/dispatches`, {
     method: "POST", body: JSON.stringify({ ref: "main" }),
@@ -102,7 +105,7 @@ export default {
       await (ready ??= setup(env.DB));
       await weekly(env, event.scheduledTime, async () => (await top(new URL("https://x/top?days=7"), env))[1].items);
     };
-    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env), tidyBook(env), tidyChess(env)]))])).filter(r => r.status === "rejected");
+    const failed = (await Promise.allSettled([gather(env), letter().finally(() => line(env, new Date(event.scheduledTime).getUTCHours())), (ready ??= setup(env.DB)).then(() => Promise.all([daily(env), forget(env).run(), tidy(env), tidyPins(env.DB, day()), tidyCards(env), tidyBook(env), tidyChess(env)])), (ready ??= setup(env.DB)).then(() => mondayReport(env, event.scheduledTime))])).filter(r => r.status === "rejected");
     if (failed.length) { ready = undefined; throw new Error(failed.map(r => r.reason).join("; ")); }
   },
   async fetch(req, env) {
