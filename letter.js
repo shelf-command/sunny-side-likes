@@ -282,7 +282,7 @@ export async function issuePage(req, env, url) {
   }
   const picks = JSON.parse(row.picks);
   return page(`Sunday, ${long(row.week)}`, `${said ? `<p class="said" role="status">${said}</p>` : ""}<form method="post">
-<label for="n"><b>A line or two from you</b> (optional)</label><textarea id="n" name="note" rows="4" maxlength="1500">${esc(row.note)}</textarea>
+<label for="n"><b>A line or two from you</b> (optional)<br><small>After it goes out, the whole issue is also on the site’s page of past Sunday emails, for anyone to read.</small></label><textarea id="n" name="note" rows="4" maxlength="1500">${esc(row.note)}</textarea>
 <p><b>Stories</b>, best with five</p>${stories.map((s, i) => `<label class="s"><input type="checkbox" name="pick" value="${i}"${picks.includes(i) ? " checked" : ""}><span>${esc(s.t)} <small>${esc(s.pub)}${s.fav ? ", readers’ favorite" : s.animal ? ", animal story of the week" : ""}</small></span></label>`).join("")}
 <p><button class="b" name="do" value="approve">Approve for Sunday</button> <button name="do" value="save">Save and preview</button> <button name="do" value="hold">Skip this week</button></p></form>
 <h2>Preview</h2><p><small>Links open in a new tab. Unsubscribe works only in the real email, where each reader gets their own link.</small></p><iframe title="Preview" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(preview(env, row))}"></iframe>`);
@@ -306,6 +306,16 @@ ${note ? `<div style="background:#f5f1e6;border-radius:12px;padding:16px 18px;ma
 <p style="margin:0 0 30px">Know someone who could use some good news? Forward this to them.<br>Did a friend send you this? <a href="${esc(env.SITE)}?from=newsletter" style="color:#0b57a4">Get your own, free</a>.</p>`,
       `You signed up for this at ${esc(new URL(env.SITE).hostname)}. <a href="${stop}" style="color:#5d584d">Unsubscribe</a><br>${NAME}, ${esc(address)}`),
   };
+}
+// Issues that have gone out, for the page of past ones: the headlines, their links and Greg's note. Nothing about readers.
+const LEFT_OUT = [];                          // publishers who asked us to stop, by the name shown under their stories
+let past = { at: 0 };
+export async function issues(env) {
+  if (Date.now() - past.at > 6e5) {
+    const { results } = await env.DB.prepare("SELECT week, stories, picks, note FROM issues WHERE status = 'sent' ORDER BY week DESC LIMIT 200").all();
+    past = { at: Date.now(), data: { issues: results.map(r => { const s = JSON.parse(r.stories); return { week: r.week, note: r.note.trim(), stories: JSON.parse(r.picks).map(i => s[i]).filter(i => i && !LEFT_OUT.includes(i.pub)).map(i => [i.t, i.u, i.pub]) }; }) } };
+  }
+  return [200, past.data];
 }
 async function send(env, row) {
   const name = `Sunday ${row.week}`, db = env.DB, set = s => db.prepare("UPDATE issues SET status = ? WHERE week = ?").bind(s, row.week).run();

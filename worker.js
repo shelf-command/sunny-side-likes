@@ -1,6 +1,6 @@
 // Counts thumbs up for And Now, Good News, and starts its hourly update. Likes keep no names or addresses.
 //   POST /like  {"id": story, "on": true or false, "me": random id made on the device}
-//   POST /join  {"email": address}   and /confirm, /issue: the Sunday newsletter, see letter.js
+//   POST /join  {"email": address}   and /confirm, /issue, /issues: the Sunday newsletter, see letter.js
 //   POST /hit   and /stats: anonymous daily totals and the owner's private page, see stats.js
 //   POST /ship  a move in Space Ship of Death, see ship.js
 //   POST /jack  a move in blackjack, see jack.js
@@ -10,7 +10,7 @@
 //   GET  /village  the live town, see village.js
 //   POST /card  a postcard from a caller, and /cards, /desk: see cards.js
 //   GET  /top?days=7   the most liked stories published in the last 1, 3, 7 or 30 days
-import { LETTER_SCHEMA, confirm, issuePage, join, line, missing, sorry, weekly } from "./letter.js";
+import { LETTER_SCHEMA, confirm, issuePage, issues, join, line, missing, sorry, weekly } from "./letter.js";
 import { SHIP_SCHEMA, ship, tidy } from "./ship.js";
 import { JACK_SCHEMA, jack } from "./jack.js";
 import { TOMB_SCHEMA, tomb } from "./tomb.js";
@@ -116,6 +116,7 @@ export default {
       if (req.method === "GET" && url.pathname === "/top") out = await top(url, env);
       else if (req.method === "GET" && url.pathname === "/popular") out = await popular(env);
       else if (req.method === "GET" && url.pathname === "/pins") out = await pins(env, day());
+      else if (req.method === "GET" && url.pathname === "/issues") out = await issues(env);
       else if (req.method === "GET" && url.pathname === "/book") out = await readBook(env);
       else if (req.method === "POST" && url.pathname === "/book") out = from === site ? await signBook(req, env, network) : [403, { error: "only from the page" }];
       else if (req.method === "POST" && url.pathname === "/deed") out = from === site ? await ring(req, env, network) : [403, { error: "only from the page" }];
